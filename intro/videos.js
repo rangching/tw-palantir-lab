@@ -5,7 +5,7 @@
 //  noVoice ：無旁白版 ID          mp4    ：自架 MP4（沒有 YouTube 時才用）
 // ============================================================
 
-window.SERIES_PLAYLIST = ""; // 系列播放清單網址（公開或不公開後才填）
+window.SERIES_PLAYLIST = "https://www.youtube.com/playlist?list=PLTOe2xKIwKAo"; // 系列播放清單網址（公開或不公開後才填）
 window.SERIES_TRAILER = "";  // 系列前導片 ID（延續型系列）
 
 window.VIDEO_LINKS = {

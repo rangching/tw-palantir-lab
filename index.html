@@ -426,9 +426,9 @@ function viewCourses() {
   <p class="lead">先跟著入門課把平台做出來，再用進階課補規模與安全，最後以專案課交付完整案子。</p>
   ${COURSES.map(c => `<h2>${esc(c.name)} <span class="status ${c.status}">${c.status === "building" ? "製作中" : "規劃中"}</span></h2>
     <p class="muted">${esc(c.desc)}</p>
-    <ol class="clist">${c.units.map(u => `<li><span class="no">${c.id === "intro" ? "EP" + String(u.no).padStart(2, "0") : u.no}</span>
+    <ol class="clist">${c.units.map(u => `<li><span class="no">${c.id === "intro" ? "EP" + String(u.no).padStart(2, "0") : c.id === "advanced" ? "A" + u.no : u.no}</span>
       <div>${c.href ? `<a href="${c.href}#${u.id}" style="color:var(--tx);font-weight:700;text-decoration:none">${esc(u.title)}</a>` : `<b>${esc(u.title)}</b>`}${u.out ? `<div class="muted small">${esc(u.out)}</div>` : ""}${u.track ? `<div class="muted small">${esc(TR[u.track].name)}</div>` : ""}</div>
-      ${c.id === "intro" ? `<div><div class="bar"><i style="width:${(I[u.id]?.n || 0) * 20}%"></i></div><span class="muted small">${(I[u.id]?.n || 0)}／5 完成</span></div>` : `<span class="status">規劃中</span>`}</li>`).join("")}</ol>`).join("")}`;
+      ${c.id === "intro" ? `<div><div class="bar"><i style="width:${(I[u.id]?.n || 0) * 20}%"></i></div><span class="muted small">${(I[u.id]?.n || 0)}／5 完成</span></div>` : c.href ? `<span class="status building">網頁上線・影片製作中</span>` : `<span class="status">規劃中</span>`}</li>`).join("")}</ol>`).join("")}`;
 }
 
 /* ---------- 書稿 ---------- */

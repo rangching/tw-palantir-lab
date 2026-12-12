@@ -15,17 +15,17 @@ window.COURSES = [
     ]
   },
   {
-    id: "advanced", name: "進階課", status: "planned",
-    desc: "把入門平台推到正式環境的規模、安全與品質。",
+    id: "advanced", name: "進階課", status: "building", href: "advanced/index.html",
+    desc: "把入門平台推到正式環境的規模、安全與品質（8 單元 × 約 20 分）。",
     units: [
-      { no: 1, title: "Iceberg＋Trino：從單機到資料湖規模" },
-      { no: 2, title: "資料血緣與資料品質閘門" },
-      { no: 3, title: "LLM 評測與模型替換流程" },
-      { no: 4, title: "k3s＋Zarf：氣隙環境部署" },
-      { no: 5, title: "SBOM、簽章與供應鏈稽核" },
-      { no: 6, title: "地理空間戰情圖" },
-      { no: 7, title: "差分隱私與 PSI 實作" },
-      { no: 8, title: "多源情資融合演算法" }
+      { no: 1, id: "u01", title: "Iceberg＋Trino：從單機到資料湖規模" },
+      { no: 2, id: "u02", title: "資料血緣與資料品質閘門" },
+      { no: 3, id: "u03", title: "LLM 評測與模型替換流程" },
+      { no: 4, id: "u04", title: "SBOM、簽章與供應鏈稽核" },
+      { no: 5, id: "u05", title: "k3s＋Zarf：氣隙環境部署" },
+      { no: 6, id: "u06", title: "地理空間戰情圖" },
+      { no: 7, id: "u07", title: "差分隱私與 PSI 實作" },
+      { no: 8, id: "u08", title: "多源情資融合演算法" }
     ]
   },
   {

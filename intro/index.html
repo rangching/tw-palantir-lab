@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>學習網頁</title>
 <meta name="description" content="系列學習網頁：先答三題、看動畫、動手算、再答一次。">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23151B2B'/%3E%3Ctext x='32' y='46' font-family='Georgia,serif' font-size='40' text-anchor='middle' fill='%23C792EA'%3E%E2%88%97%3C/text%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23151B2B'/%3E%3Cpath d='M16 20L32 44L48 20' stroke='%23263046' stroke-width='4' fill='none'/%3E%3Ccircle cx='16' cy='20' r='7' fill='%2358C4DD'/%3E%3Ccircle cx='48' cy='20' r='7' fill='%23C792EA'/%3E%3Ccircle cx='32' cy='44' r='8' fill='%23F4D35E'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=LXGW+WenKai+TC:wght@400;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
@@ -69,6 +69,8 @@ nav.main a.on{color:var(--bg);background:var(--accent)}
 .stage .flabel{position:absolute;bottom:92px;right:24px;font-size:15px;color:var(--text);background:rgba(11,15,26,.7);padding:2px 8px;border-radius:6px}
 .stage .ctrl{display:flex;align-items:center;gap:10px;margin-top:12px;font-size:13px;color:var(--dim)}
 .stage input[type=range]{flex:1;accent-color:var(--t)}
+.stage select{flex:1;background:var(--surface2);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:5px 8px;font:inherit;font-size:13px}
+.stage .tlabel{color:var(--accent)}
 .stage .ends{display:flex;justify-content:space-between;font-size:13px;color:var(--dim);margin-top:2px}
 
 /* 原課程對照與路線總覽 */
@@ -417,12 +419,11 @@ function viewHome() {
         ${playlist}
       </div>
     </div>
-    <div class="stage" aria-label="${esc(SERIES.heroLabel || "系列主視覺動畫")}"><!-- HERO：每個系列換成自己的互動（startHero 函式）；預設示範為高斯雜訊 ⇄ 棋盤格 -->
+    <div class="stage" aria-label="${esc(SERIES.heroLabel || "系列主視覺動畫")}"><!-- HERO：本體論影響範圍（資料取自平台 ont.objects／ont.links，19 個物件、18 條關聯） -->
       <canvas id="heroCanvas" width="600" height="600"></canvas>
-      <div class="tlabel" id="tLabel">t = 0.00</div>
-      <div class="flabel">$x_t = t\\,z + (1-t)\\,\\varepsilon$</div>
-      <div class="ctrl"><span class="mono">t</span><input id="tSlider" type="range" min="0" max="1" step="0.01" value="0" aria-label="時間 t"><button class="btn small" id="playBtn">暫停</button></div>
-      <div class="ends"><span>t = 0　高斯雜訊</span><span>棋盤格資料　t = 1</span></div>
+      <div class="tlabel" id="tLabel">Supplier:SUP-JP-03 出狀況</div>
+      <div class="ctrl"><span>用誰的身分看</span><select id="roleSel" aria-label="檢視角色"><option value="planner">生管 planner1</option><option value="tech">技術員 tech1</option></select><button class="btn small" id="playBtn">重播</button></div>
+      <div class="ends"><span id="hNote">影響沿著關聯一路傳到訂單與客戶</span><span id="hCount"></span></div>
     </div>
   </section>
 
@@ -661,40 +662,77 @@ function startHero() {
   cancelAnimationFrame(heroRAF);
   const cv = document.getElementById("heroCanvas"); if (!cv) return;
   const ctx = cv.getContext("2d");
-  let seed = 20261112; const rnd = () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
-  const gauss = () => Math.sqrt(-2 * Math.log(1 - rnd())) * Math.cos(2 * Math.PI * rnd());
-  const N = 2600, P = [];
-  while (P.length < N) { const x = rnd() * 4 - 2, y = rnd() * 4 - 2; if ((Math.floor(x + 2) + Math.floor(y + 2)) % 2 === 0) P.push([x, y, gauss() * .9, gauss() * .9]); }
-  const slider = document.getElementById("tSlider"), btn = document.getElementById("playBtn"), lab = document.getElementById("tLabel");
+  // 平台實際的本體論（make up 後 ont.objects／ont.links 的內容）；座標是版面位置（0–1）
+  const N = {
+    "SUP-TC-01": [.09, .14, "Supplier", "台中精工"], "SUP-TY-02": [.09, .32, "Supplier", "桃園扣件"], "SUP-JP-03": [.09, .54, "Supplier", "大阪密封"],
+    "RAW-AL6061-ROD": [.30, .14, "Item", "鋁棒"], "MAT-BOLT-M6": [.30, .32, "Item", "螺絲"], "MAT-SEAL-VITON": [.30, .54, "Item", "油封"],
+    "SUB-BODY-01": [.48, .23, "Item", "閥體"], "ASM-VALVE-500": [.55, .45, "Item", "氣動閥"],
+    "ORD-2612-001": [.75, .25, "Order", "訂單 001"], "ORD-2612-002": [.75, .45, "Order", "急單 002"], "ORD-2612-003": [.75, .65, "Order", "訂單 003"],
+    "CUS-001": [.93, .25, "Customer", "客戶 A"], "CUS-002": [.93, .45, "Customer", "德商"], "CUS-003": [.93, .65, "Customer", "客戶 C"],
+    "CNC-01": [.50, .84, "Machine", "CNC-01"], "CNC-02": [.72, .84, "Machine", "CNC-02"],
+    "WO-2025-089": [.22, .78, "MaintenanceRecord", "WO-089"], "WO-2026-031": [.22, .92, "MaintenanceRecord", "WO-031"], "WO-2026-014": [.93, .86, "MaintenanceRecord", "WO-014"]
+  };
+  const E = [["SUP-TC-01","RAW-AL6061-ROD"],["SUP-TY-02","MAT-BOLT-M6"],["SUP-JP-03","MAT-SEAL-VITON"],["RAW-AL6061-ROD","SUB-BODY-01"],["MAT-BOLT-M6","SUB-BODY-01"],
+    ["SUB-BODY-01","ASM-VALVE-500"],["MAT-SEAL-VITON","ASM-VALVE-500"],["ORD-2612-001","ASM-VALVE-500"],["ORD-2612-002","ASM-VALVE-500"],["ORD-2612-003","ASM-VALVE-500"],
+    ["ORD-2612-001","CUS-001"],["ORD-2612-002","CUS-002"],["ORD-2612-003","CUS-003"],["ORD-2612-001","CNC-01"],["ORD-2612-003","CNC-02"],
+    ["WO-2025-089","CNC-01"],["WO-2026-031","CNC-01"],["WO-2026-014","CNC-02"]];
+  // 影響範圍（/impact/Supplier:SUP-JP-03 的實際結果）：依傳播先後分波
+  const WAVES = [["SUP-JP-03"], ["MAT-SEAL-VITON"], ["ASM-VALVE-500"], ["ORD-2612-001","ORD-2612-002","ORD-2612-003"], ["CUS-001","CUS-002","CUS-003"]];
+  const PATH = [["SUP-JP-03","MAT-SEAL-VITON"],["MAT-SEAL-VITON","ASM-VALVE-500"],["ORD-2612-001","ASM-VALVE-500"],["ORD-2612-002","ASM-VALVE-500"],["ORD-2612-003","ASM-VALVE-500"],["ORD-2612-001","CUS-001"],["ORD-2612-002","CUS-002"],["ORD-2612-003","CUS-003"]];
+  const SENS = new Set(["Order", "Customer"]);           // 機敏等級 SENSITIVE：技術員（INTERNAL）看不到
+  const wave = {}; WAVES.forEach((w, i) => w.forEach(k => wave[k] = i));
+  const css = getComputedStyle(document.documentElement), V = n => css.getPropertyValue(n).trim();
+  const COL = { Supplier: V("--x"), Item: V("--z"), Order: V("--r"), Customer: V("--g"), Machine: V("--axis"), MaintenanceRecord: V("--axis") };
+  const HOT = V("--accent"), LINE = V("--line"), DIM = V("--dim"), BG = V("--bg"), TXT = V("--text");
+  const sel = document.getElementById("roleSel"), btn = document.getElementById("playBtn"), lab = document.getElementById("hCount"), note = document.getElementById("hNote");
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  let playing = !reduce, phase = 0, t = reduce ? 1 : 0, last = performance.now();
-  btn.textContent = playing ? "暫停" : "播放";
-  slider.addEventListener("input", () => { playing = false; btn.textContent = "播放"; t = +slider.value; });
-  btn.addEventListener("click", () => { playing = !playing; btn.textContent = playing ? "暫停" : "播放"; phase = Math.acos(1 - 2 * t); last = performance.now(); });
-  const c0 = [127, 140, 255], c1 = [185, 243, 196];
+  let t0 = performance.now(), role = "planner";
+  const STEP = 0.75, HOLD = 3.2, CYCLE = WAVES.length * STEP + HOLD;
+  const restart = () => { t0 = performance.now(); };
+  sel.addEventListener("change", () => { role = sel.value; restart(); });
+  btn.addEventListener("click", restart);
+  const ease = x => 1 - Math.pow(1 - Math.min(1, Math.max(0, x)), 3);
   function draw(now) {
     if (!document.body.contains(cv)) return;
     const dpr = Math.min(window.devicePixelRatio || 1, 2), W = cv.clientWidth;
     if (cv.width !== Math.round(W * dpr)) { cv.width = cv.height = Math.round(W * dpr); }
-    if (playing) {
-      phase += (now - last) / 1000 * 0.55; // 約 11 秒一個來回
-      const raw = (1 - Math.cos(phase)) / 2;
-      t = Math.min(1, Math.max(0, (raw - .06) / .88)); // 兩端停留一下
-      slider.value = t.toFixed(2);
+    const S = cv.width, pad = S * .04, X = k => pad + N[k][0] * (S - 2 * pad), Y = k => pad + N[k][1] * (S - 2 * pad);
+    const el = reduce ? 99 : ((now - t0) / 1000) % CYCLE, prog = el / STEP;   // prog：目前傳到第幾波
+    const lit = k => wave[k] !== undefined ? ease(prog - wave[k]) : 0;
+    const hidden = k => role === "tech" && SENS.has(N[k][2]);
+    ctx.fillStyle = BG; ctx.fillRect(0, 0, S, S);
+    // 關聯
+    ctx.lineWidth = 1.2 * dpr;
+    for (const [a, b] of E) { ctx.strokeStyle = LINE; ctx.beginPath(); ctx.moveTo(X(a), Y(a)); ctx.lineTo(X(b), Y(b)); ctx.stroke(); }
+    // 影響傳播：沿路徑畫亮線（從較早的一波畫向較晚的一波）
+    ctx.lineWidth = 2.4 * dpr;
+    for (const [a0, b0] of PATH) {
+      const [a, b] = wave[a0] <= wave[b0] ? [a0, b0] : [b0, a0];
+      const f = ease((prog - wave[a]) / (wave[b] - wave[a] || 1));
+      if (f <= 0 || hidden(b)) continue;
+      ctx.strokeStyle = HOT; ctx.globalAlpha = .85; ctx.beginPath(); ctx.moveTo(X(a), Y(a));
+      ctx.lineTo(X(a) + (X(b) - X(a)) * f, Y(a) + (Y(b) - Y(a)) * f); ctx.stroke(); ctx.globalAlpha = 1;
     }
-    last = now;
-    const S = cv.width, sc = S / 6.2, cx = S / 2, cy = S / 2;
-    ctx.fillStyle = "#0B0F1A"; ctx.fillRect(0, 0, S, S);
-    ctx.strokeStyle = `rgba(122,131,153,${0.06 + 0.16 * t})`; ctx.lineWidth = 1 * dpr;
-    for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) if ((i + j) % 2 === 0) ctx.strokeRect(cx + (i - 2) * sc, cy + (j - 2) * sc, sc, sc);
-    const col = c0.map((a, k) => Math.round(a + (c1[k] - a) * t));
-    ctx.fillStyle = `rgba(${col[0]},${col[1]},${col[2]},0.85)`;
-    const r = 1.35 * dpr;
-    for (const [zx, zy, ex, ey] of P) {
-      const x = t * zx + (1 - t) * ex, y = t * zy + (1 - t) * ey;
-      ctx.fillRect(cx + x * sc - r / 2, cy - y * sc - r / 2, r, r);
+    // 物件
+    const r = S * .021, fs = Math.round(S * .026);
+    ctx.font = `${fs}px ${V("--f-body") || "sans-serif"}`; ctx.textAlign = "center"; ctx.textBaseline = "top";
+    let vis = 0, mask = 0;
+    for (const k in N) {
+      const x = X(k), y = Y(k), L = lit(k);
+      if (hidden(k)) {
+        if (L > 0) mask++;
+        ctx.fillStyle = V("--surface2"); ctx.strokeStyle = L > 0 ? DIM : LINE; ctx.lineWidth = 1.2 * dpr;
+        ctx.beginPath(); ctx.roundRect(x - r * 1.1, y - r * 1.1, r * 2.2, r * 2.2, r * .35); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = DIM; ctx.fillText("遮蔽", x, y + r * 1.4); continue;
+      }
+      if (L > 0) vis++;
+      if (L > 0) { ctx.fillStyle = HOT; ctx.globalAlpha = .18 * L; ctx.beginPath(); ctx.arc(x, y, r * (1.6 + L), 0, 7); ctx.fill(); ctx.globalAlpha = 1; }
+      ctx.fillStyle = L > .5 ? HOT : COL[N[k][2]]; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill();
+      ctx.fillStyle = L > .5 ? TXT : DIM; ctx.fillText(N[k][3], x, y + r * 1.4);
     }
-    lab.textContent = "t = " + t.toFixed(2);
+    const src = vis > 0 ? 1 : 0;                        // 起點（供應商）本身不算受影響
+    lab.textContent = role === "tech" ? `可見 ${Math.max(0, vis - src)}・遮蔽 ${mask}` : `受影響 ${Math.max(0, vis - src)} 個物件`;
+    note.textContent = role === "tech" ? "技術員權限 INTERNAL：訂單與客戶只看到「有東西被遮住」" : "影響沿著關聯一路傳到訂單與客戶";
     heroRAF = requestAnimationFrame(draw);
   }
   heroRAF = requestAnimationFrame(draw);

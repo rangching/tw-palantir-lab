@@ -353,7 +353,7 @@ ssh m5 'cd ~/twpl/platform && .venv/bin/python -m twpl.agent "ORD-2612-002 排 C
   {
     no: 6, id: "u06", phase: 3, tier: "決策寫回｜AI 提案、人拍板",
     title: "決策寫回：AI 只能提案，人在知情下核准，才會寫進 ERP",
-    hook: "AI 代理說「建議接單」，誰有資格按下核准？如果模擬結果其實是來不及，這個動作還能送出去嗎？",
+    hook: "AI 代理查完說「加班 2 天仍然無法準時」，並提醒要由生管核准才能進行下一步。誰有資格按下核准？明知來不及，這個動作還能送出去嗎？",
     tags: "動作契約、Temporal 工作流、人工核准、What-If、ERP 寫回佇列",
     status: "planned", estDur: "約 15 分", segWord: "小節",
     sections: [

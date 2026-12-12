@@ -295,13 +295,13 @@ agent_blocked if { input.actor.role == "ai_agent"; input.resource.type == "Custo
     status: "planned", estDur: "約 15 分", segWord: "小節",
     sections: [
       { t: 0, title: "老師傅退休，經驗跟著走" },
-      { t: 95, title: "M5 上的地端模型：Ollama 與嵌入" },
-      { t: 205, title: "維修紀錄變向量：Qdrant 檢索" },
+      { t: 96, title: "M5 上的地端模型：Ollama 與嵌入" },
+      { t: 201, title: "維修紀錄變向量：Qdrant 檢索" },
       { t: 320, title: "沿著圖譜補上機台與訂單" },
-      { t: 430, title: "MCP：把本體論 API 包成 5 個工具" },
-      { t: 545, title: "LangGraph 代理：先查資料再回答" },
-      { t: 660, title: "代理用自己的身分，查不到客戶" },
-      { t: 750, title: "兩個踩過的坑與下一步" }
+      { t: 426, title: "MCP：把本體論 API 包成 5 個工具" },
+      { t: 538, title: "LangGraph 代理：先查資料再回答" },
+      { t: 652, title: "代理用自己的身分，查不到客戶" },
+      { t: 749, title: "兩個踩過的坑與下一步" }
     ],
     formula: "",
     code: `# 向量檢索：問題嵌入後，到 Qdrant 找最像的維修紀錄
@@ -309,7 +309,7 @@ agent_blocked if { input.actor.role == "ai_agent"; input.resource.type == "Custo
 # 代理：在 M5 上用 llama3.1:8b 呼叫 MCP 工具
 ssh m5 'cd ~/twpl/platform && .venv/bin/python -m twpl.agent "ORD-2612-002 排 CNC-02 加班 2 天能不能準時？"'`,
     pre: [
-      { q: "為什麼維修紀錄要先轉成向量，而不是用關鍵字搜尋？", a: "老師傅寫的是「主軸異音」，問的人可能打「振刀」或「溫升」。向量檢索比的是語意相近程度，字面不同也找得到；關鍵字搜尋只認得一模一樣的字。" },
+      { q: "為什麼維修紀錄要先轉成向量，而不是用關鍵字搜尋？", a: "老師傅寫的是「主軸異音」，問的人可能打「振刀」或「溫升」。向量檢索比的是語意相近程度，字面不同也找得到；關鍵字搜尋只認得一模一樣的字。公平地說，本課只有 3 筆紀錄、k＝3，每次都回傳全部；同義詞查詢「主軸振刀溫升」裡的「溫升」，字面上也出現在 WO-2026-031。差別要在紀錄多的時候才明顯。" },
       { q: "AI 代理和一般登入的使用者，權限上應該怎麼分？", a: "代理要有自己的身分與角色，不借用任何人的帳號，權限由策略決定。這樣它能查什麼、不能查什麼都有稽核紀錄，出了問題也找得到是誰做的。" },
       { q: "如果本機模型不支援工具呼叫，會發生什麼事？", a: "模型不會產生呼叫工具的結構化指令，代理只能憑空回答，數字就不可信。所以選模型時，要先確認它在你用的執行環境（本課是 Ollama）支援工具呼叫。" }
     ],
@@ -326,19 +326,22 @@ ssh m5 'cd ~/twpl/platform && .venv/bin/python -m twpl.agent "ORD-2612-002 排 C
     practice: {
       intro: "以下數字來自本集實際執行的輸出（M5 的模型清單、/kb/search 的相似度分數）。",
       items: [
-        { q: "代理用 llama3.1:8b（4.9 GB），檢索用 nomic-embed-text（0.3 GB）。這兩個模型合計占 M5 幾 GB？", a: 5.2, tol: 0.05, hint: "4.9＋0.3。gemma3:12b 不支援工具呼叫，不計入代理。" },
+        { q: "代理用 llama3.1:8b（4.9 GB），檢索用 nomic-embed-text（0.3 GB）。這兩個模型合計占 M5 幾 GB？", a: 5.2, tol: 0.05, hint: "4.9＋0.3。M5 上共有 4 個模型：taide-lx-8b 9.1、gemma3:12b 8.2、llama3.1:8b 4.9、nomic-embed-text 0.3 GB；支援工具呼叫的是 llama3.1 與 taide，gemma3 不支援。" },
         { q: "搜尋「CNC-02 主軸異音怎麼處理」回傳 3 筆，相似度 0.744、0.667、0.639，平均是多少？（取到小數第 2 位）", a: 0.68, tol: 0.01, hint: "三個分數相加除以 3。" },
-        { q: "第 1 名 0.744 與第 3 名 0.639 差多少？（取到小數第 3 位）", a: 0.105, tol: 0.002, hint: "0.744 − 0.639。" }
+        { q: "第 1 名 0.744 與第 3 名 0.639 差多少？（取到小數第 3 位）", a: 0.105, tol: 0.002, hint: "0.744 − 0.639。" },
+        { q: "讓 TAIDE 寫急單回答，逐項核對 10 項主張：正確 5、錯誤 3、漏講 2。正確率是幾成？（用小數表示）", a: 0.5, tol: 0.01, hint: "5 ÷ 10。錯誤和漏講都不算正確。" }
       ]
     },
     notes: [
       { h: "一句話記住", b: "地端代理＝<b>自己的模型</b>＋<b>自己的向量庫</b>＋<b>自己的身分</b>。它只能透過 5 個工具碰資料，而且只能「提出」，不能「核准」。" },
       { h: "5 個 MCP 工具", b: "<ul><li><code>search_objects</code>：用關鍵字找本體論物件</li><li><code>impact_of</code>：某物件出問題會影響哪些下游</li><li><code>maintenance_knowledge</code>：查老師傅的維修經驗，回答須引用紀錄編號</li><li><code>simulate_rush_order</code>：模擬急單，不改任何資料</li><li><code>propose_rush_order</code>：提出動作申請，核准一定要人（EP06）</li></ul>" },
-      { h: "實際輸出：向量檢索（節錄）", b: "<pre class=\"cy plain\" data-raw>$ .venv/bin/python bin/api.py planner1 GET /kb/search q='CNC-02 主軸異音怎麼處理' purpose=production_planning\nHTTP 200\n[ { \"score\": 0.744,\n    \"source\": \"MaintenanceRecord:WO-2026-014\",\n    \"author\": \"林課長(品保)\",\n    \"machine\": \"Machine:CNC-02\",\n    \"orders_on_machine\": [\"Order:ORD-2612-003\"] },\n  { \"score\": 0.667,\n    \"source\": \"MaintenanceRecord:WO-2026-031\",\n    \"author\": \"陳老師傅(28 年年資)\",\n    \"machine\": \"Machine:CNC-01\" },\n  { \"score\": 0.639,\n    \"source\": \"MaintenanceRecord:WO-2025-089\" } ]</pre>" },
-      { h: "實際輸出：代理呼叫工具", b: "<pre class=\"cy plain\" data-raw>🔧 simulate_rush_order({'machine_id': 'CNC-02', 'overtime_days': '2', 'order_id': 'ORD-2612-002'})\n\n根據工具回傳的資料，ORD-2612-002 的 CNC-02 加班 2 天仍然無法準時完成。\n目前有兩個物料短缺：6061 航太鋁棒（RAW-AL6061-ROD）和氟橡膠耐油油封（MAT-SEAL-VITON）。\n\n由生管核准後，才能進行下一步驟。</pre><p>模型沒有憑空報數字，而是先呼叫模擬工具；最後一句是系統提示詞要求的「提出後提醒由生管核准」。</p>" },
+      { h: "實際輸出：向量檢索（節錄）", b: "<pre class=\"cy plain\" data-raw>$ .venv/bin/python bin/api.py planner1 GET /kb/search q='CNC-02 主軸異音怎麼處理' purpose=production_planning\nHTTP 200\n[ { \"score\": 0.744,\n    \"source\": \"MaintenanceRecord:WO-2026-014\",\n    \"author\": \"林課長(品保)\",\n    \"machine\": \"Machine:CNC-02\",\n    \"orders_on_machine\": [\"Order:ORD-2612-003\"] },\n  { \"score\": 0.667,\n    \"source\": \"MaintenanceRecord:WO-2026-031\",\n    \"author\": \"陳老師傅(28 年年資)\",\n    \"machine\": \"Machine:CNC-01\" },\n  { \"score\": 0.639,\n    \"source\": \"MaintenanceRecord:WO-2025-089\" } ]</pre><p>節錄省略了 text 欄：第一名 WO-2026-014 寫的是「油封微裂」，和異音無關，它上榜是因為同樣寫著 CNC-02。相似度比的是整段文字，只用來排序，不是機率。</p>" },
+      { h: "實際輸出：代理呼叫工具", b: "<pre class=\"cy plain\" data-raw>🔧 simulate_rush_order({'machine_id': 'CNC-02', 'overtime_days': '2', 'order_id': 'ORD-2612-002'})\n\n根據工具回傳的資料，ORD-2612-002 的 CNC-02 加班 2 天仍然無法準時完成。\n目前有兩個物料短缺：6061 航太鋁棒（RAW-AL6061-ROD）和氟橡膠耐油油封（MAT-SEAL-VITON）。\n\n由生管核准後，才能進行下一步驟。</pre><p>模型沒有憑空報數字，而是先呼叫模擬工具；最後一句是系統提示詞要求的「提出後提醒由生管核准」。注意回答裡沒有任何缺料數字；要數字，就在提示詞要求寫出 short_qty，或改用下面的「撰寫模型分工」。</p>" },
+      { h: "TAIDE 寫手：查詢和撰寫分給兩個模型", b: "<p>TAIDE 的工具呼叫不穩，所以分工：<code>llama3.1:8b</code> 負責查工具，<code>taide-lx-8b</code> 只依工具結果寫繁中回答。</p><pre class=\"cy plain\" data-raw>TWPL_WRITER_MODEL=taide-lx-8b python -m twpl.agent \"ORD-2612-002 排 CNC-02 加班 2 天能不能準時？\"</pre><p>拿 EP03 <code>/simulate/rush</code> 的原始輸出逐項核對：<b>正確 5</b>（不能準時、產能 480、鋁棒短 270、油封短 820、交期第 4 天）、<b>錯誤 3</b>（說「接近滿載」，實際現有負荷是 0；SUB-BODY-01、MAT-BOLT-M6 其實不缺料）、<b>漏講 2</b>（油封 6 天才到貨會拖交期、加班費 15600 元）。8B 模型要上線，先用評測把這種錯抓出來。</p>" },
+      { h: "403 為什麼有兩條理由", b: "<p>代理去查客戶資料時，回傳兩條拒絕理由。第二條「機敏等級不足：ai_agent 需要 SENSITIVE」是連帶訊息：<code>authz.rego</code> 把 <code>not agent_blocked</code> 寫進 has_clearance，所以 AI 代理被擋時兩條都會出現。真正的原因是第一條：AI 代理不得讀客戶資料。</p>" },
       { h: "代理的系統提示詞（四條規則）", b: "<ol><li>一定先用工具查本體論資料，不憑空猜數字。</li><li>引用維修經驗時，寫出來源紀錄編號。</li><li>只能「提出」動作申請，不能核准。</li><li>工具回傳 <code>denied</code> 代表沒有權限，照實說明，不要繞過。</li></ol>" },
       { h: "踩過的坑一：gemma3:12b 不能呼叫工具", b: "<p>M5 上有 gemma3:12b，中文生成不錯，但它在 Ollama 上<b>不支援工具呼叫</b>，用它當代理會直接報錯。實測後代理改用 <code>llama3.1:8b</code>，gemma3 留作中文文字生成比較。<b>選模型先看支援的能力，不要只看參數量。</b></p>" },
-      { h: "踩過的坑二：MCP 子程序拿不到金鑰", b: "<p>代理是把 MCP 伺服器當 stdio 子程序帶起來的，子程序不會自動繼承 <code>.env</code>。沒載入時拿不到 <code>TWPL_AGENT_SECRET</code>，換權杖失敗，模型卻把錯誤講成「沒有權限」，看起來像權限設計有問題。解法是在 <code>mcp_server.py</code> 開頭 <code>from . import config</code>，讓子程序自己載入 .env。<b>錯誤訊息被模型轉述過就不可全信，要回頭看工具的原始回傳。</b></p>" }
+      { h: "踩過的坑二：MCP 子程序拿不到金鑰", b: "<p>代理是把 MCP 伺服器當 stdio 子程序帶起來的，子程序不會自動繼承 <code>.env</code>。沒載入時拿不到 <code>TWPL_AGENT_SECRET</code>，換權杖失敗，模型卻把錯誤講成「沒有權限」，看起來像權限設計有問題。解法是在 <code>mcp_server.py</code> 開頭 <code>from . import config</code>，讓子程序自己載入 .env（已修正，現行 <code>mcp_server.py</code> 第 12 行）。<b>錯誤訊息被模型轉述過就不可全信，要回頭看工具的原始回傳。</b></p>" }
     ],
     quiz: [
       { q: "GraphRAG 比單純向量檢索多做了哪一步？", o: ["把文字轉成向量", "沿著本體論圖譜補上機台與訂單等關聯", "用雲端模型重寫答案", "把紀錄翻成英文"], a: 1, w: "向量檢索先找到相關紀錄，再用圖譜補上這台機台上正在跑的訂單，回答才有上下文。" },

@@ -1,0 +1,605 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>附錄 B：開源架構參考設定範本（可部署版本）｜台灣版 Palantir 自學地圖</title>
+<link rel="stylesheet" href="book.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+</head><body data-slug="appB" data-kind="read">
+<header class="bh"><a class="back" href="../index.html#/track/common">← 回到共同篇</a><span class="bt">附錄 B</span></header>
+<main class="doc">
+<aside class="toc"><div class="toch">本篇段落</div><ol><li><a href="#s-87a0689e">範本 1：企業／政府通用本體論物件、關聯與受控寫回契約（JSON Schema）</a></li><li><a href="#s-860c8f39">範本 2：零信任與《人工智慧基本法》合規 OPA Rego 授權策略</a></li><li><a href="#s-01c67b9c">範本 3：氣隙／軍民兩用邊緣部署 Zarf Package YAML（zarf.yaml）</a></li><li><a href="#s-44641645">範本 4：台灣中小企業單機微本體論 Docker Compose YAML（docker-compose.yml）</a></li><li><a href="#s-581c8b97">本附錄語法驗證與注意事項</a></li></ol><button id="markRead" class="primary">標記讀完 +20 XP</button></aside>
+<article><h1 id="s-21b848d7">附錄 B：開源架構參考設定範本（可部署版本）</h1>
+<blockquote>
+<p><strong>本附錄說明</strong>
+本附錄提供工程師可直接檢驗、修改並導入測試環境的四套結構化設定範本，涵蓋本體論語意契約（JSON Schema）、零信任與《人工智慧基本法》策略即程式碼（OPA Rego）、氣隙邊緣封裝（Zarf <code>zarf.yaml</code>），以及台灣中小企業單機微本體論架構（<code>docker-compose.yml</code>）。所有程式碼皆採 <strong>Clean-Room 潔淨室開源標準</strong> 設計，不依賴任何商業專有平台。</p>
+</blockquote>
+<hr />
+<h2 id="s-87a0689e">範本 1：企業／政府通用本體論物件、關聯與受控寫回契約（JSON Schema）</h2>
+<p>本範本遵循 <strong>JSON Schema Draft 2020-12</strong> 規範，定義跨機關／跨廠區「物件（<code>ObjectType</code>）」、「關聯（<code>LinkType</code>）」與「受控寫回動作（<code>ActionType</code>）」之標準契約，確保資料結構（Data）、運算邏輯（Logic）、動作狀態轉換（Actions）與安全標記（Security Markings）在系統介面層明確解耦。</p>
+<h3 id="s-32b1ec88">1.1 本體論核心契約 Schema（<code>ontology-contract.schema.json</code>）</h3>
+<pre><code class="language-json">{
+  &quot;$schema&quot;: &quot;https://json-schema.org/draft/2020-12/schema&quot;,
+  &quot;$id&quot;: &quot;https://standards.tw-ontology.org/v1/ontology-contract.schema.json&quot;,
+  &quot;title&quot;: &quot;Taiwan Federated Ontology Contract&quot;,
+  &quot;description&quot;: &quot;企業與政府通用聯邦本體論物件、關聯與受控動作契約規範&quot;,
+  &quot;type&quot;: &quot;object&quot;,
+  &quot;required&quot;: [&quot;contractVersion&quot;, &quot;namespace&quot;, &quot;objectTypes&quot;, &quot;linkTypes&quot;, &quot;actionTypes&quot;],
+  &quot;additionalProperties&quot;: false,
+  &quot;properties&quot;: {
+    &quot;contractVersion&quot;: {
+      &quot;type&quot;: &quot;string&quot;,
+      &quot;pattern&quot;: &quot;^[0-9]+\\.[0-9]+\\.[0-9]+$&quot;
+    },
+    &quot;namespace&quot;: {
+      &quot;type&quot;: &quot;string&quot;,
+      &quot;pattern&quot;: &quot;^[a-z][a-z0-9._-]+$&quot;
+    },
+    &quot;objectTypes&quot;: {
+      &quot;type&quot;: &quot;array&quot;,
+      &quot;minItems&quot;: 1,
+      &quot;items&quot;: {
+        &quot;$ref&quot;: &quot;#/$defs/ObjectType&quot;
+      }
+    },
+    &quot;linkTypes&quot;: {
+      &quot;type&quot;: &quot;array&quot;,
+      &quot;items&quot;: {
+        &quot;$ref&quot;: &quot;#/$defs/LinkType&quot;
+      }
+    },
+    &quot;actionTypes&quot;: {
+      &quot;type&quot;: &quot;array&quot;,
+      &quot;items&quot;: {
+        &quot;$ref&quot;: &quot;#/$defs/ActionType&quot;
+      }
+    }
+  },
+  &quot;$defs&quot;: {
+    &quot;SecurityMarking&quot;: {
+      &quot;type&quot;: &quot;object&quot;,
+      &quot;required&quot;: [&quot;classification&quot;, &quot;custodianAgency&quot;, &quot;purposeCodes&quot;, &quot;piiLevel&quot;],
+      &quot;additionalProperties&quot;: false,
+      &quot;properties&quot;: {
+        &quot;classification&quot;: {
+          &quot;type&quot;: &quot;string&quot;,
+          &quot;enum&quot;: [&quot;PUBLIC&quot;, &quot;INTERNAL&quot;, &quot;SENSITIVE&quot;, &quot;RESTRICTED&quot;]
+        },
+        &quot;custodianAgency&quot;: {
+          &quot;type&quot;: &quot;string&quot;,
+          &quot;minLength&quot;: 2
+        },
+        &quot;purposeCodes&quot;: {
+          &quot;type&quot;: &quot;array&quot;,
+          &quot;minItems&quot;: 1,
+          &quot;items&quot;: {
+            &quot;type&quot;: &quot;string&quot;
+          }
+        },
+        &quot;piiLevel&quot;: {
+          &quot;type&quot;: &quot;string&quot;,
+          &quot;enum&quot;: [&quot;NONE&quot;, &quot;PSEUDONYMIZED&quot;, &quot;DEIDENTIFIED&quot;, &quot;DIRECT_PII&quot;]
+        }
+      }
+    },
+    &quot;PropertyDef&quot;: {
+      &quot;type&quot;: &quot;object&quot;,
+      &quot;required&quot;: [&quot;name&quot;, &quot;dataType&quot;, &quot;nullable&quot;],
+      &quot;additionalProperties&quot;: false,
+      &quot;properties&quot;: {
+        &quot;name&quot;: {
+          &quot;type&quot;: &quot;string&quot;,
+          &quot;pattern&quot;: &quot;^[a-z][a-zA-Z0-9_]*$&quot;
+        },
+        &quot;dataType&quot;: {
+          &quot;type&quot;: &quot;string&quot;,
+          &quot;enum&quot;: [&quot;string&quot;, &quot;integer&quot;, &quot;number&quot;, &quot;boolean&quot;, &quot;datetime&quot;, &quot;geojson&quot;, &quot;vector_embedding&quot;]
+        },
+        &quot;nullable&quot;: {
+          &quot;type&quot;: &quot;boolean&quot;
+        },
+        &quot;description&quot;: {
+          &quot;type&quot;: &quot;string&quot;
+        },
+        &quot;columnMarking&quot;: {
+          &quot;$ref&quot;: &quot;#/$defs/SecurityMarking&quot;
+        }
+      }
+    },
+    &quot;ObjectType&quot;: {
+      &quot;type&quot;: &quot;object&quot;,
+      &quot;required&quot;: [&quot;id&quot;, &quot;displayName&quot;, &quot;primaryKey&quot;, &quot;backingSource&quot;, &quot;securityMarking&quot;, &quot;properties&quot;],
+      &quot;additionalProperties&quot;: false,
+      &quot;properties&quot;: {
+        &quot;id&quot;: {
+          &quot;type&quot;: &quot;string&quot;,
+          &quot;pattern&quot;: &quot;^[A-Z][A-Za-z0-9]+$&quot;
+        },
+        &quot;displayName&quot;: {
+          &quot;type&quot;: &quot;string&quot;
+        },
+        &quot;primaryKey&quot;: {
+          &quot;type&quot;: &quot;string&quot;
+        },
+        &quot;backingSource&quot;: {
+          &quot;type&quot;: &quot;object&quot;,
+          &quot;required&quot;: [&quot;protocol&quot;, &quot;datasetUri&quot;, &quot;federatedPushdown&quot;],
+          &quot;additionalProperties&quot;: false,
+          &quot;properties&quot;: {
+            &quot;protocol&quot;: {
+              &quot;type&quot;: &quot;string&quot;,
+              &quot;enum&quot;: [&quot;iceberg&quot;, &quot;postgres&quot;, &quot;t-road-api&quot;, &quot;duckdb&quot;]
+            },
+            &quot;datasetUri&quot;: {
+              &quot;type&quot;: &quot;string&quot;
+            },
+            &quot;federatedPushdown&quot;: {
+              &quot;type&quot;: &quot;boolean&quot;
+            }
+          }
+        },
+        &quot;securityMarking&quot;: {
+          &quot;$ref&quot;: &quot;#/$defs/SecurityMarking&quot;
+        },
+        &quot;properties&quot;: {
+          &quot;type&quot;: &quot;array&quot;,
+          &quot;minItems&quot;: 1,
+          &quot;items&quot;: {
+            &quot;$ref&quot;: &quot;#/$defs/PropertyDef&quot;
+          }
+        }
+      }
+    },
+    &quot;LinkType&quot;: {
+      &quot;type&quot;: &quot;object&quot;,
+      &quot;required&quot;: [&quot;id&quot;, &quot;sourceObjectType&quot;, &quot;targetObjectType&quot;, &quot;cardinality&quot;],
+      &quot;additionalProperties&quot;: false,
+      &quot;properties&quot;: {
+        &quot;id&quot;: {
+          &quot;type&quot;: &quot;string&quot;,
+          &quot;pattern&quot;: &quot;^[A-Z][A-Z0-9_]+$&quot;
+        },
+        &quot;sourceObjectType&quot;: {
+          &quot;type&quot;: &quot;string&quot;
+        },
+        &quot;targetObjectType&quot;: {
+          &quot;type&quot;: &quot;string&quot;
+        },
+        &quot;cardinality&quot;: {
+          &quot;type&quot;: &quot;string&quot;,
+          &quot;enum&quot;: [&quot;ONE_TO_ONE&quot;, &quot;ONE_TO_MANY&quot;, &quot;MANY_TO_MANY&quot;]
+        },
+        &quot;description&quot;: {
+          &quot;type&quot;: &quot;string&quot;
+        }
+      }
+    },
+    &quot;ActionType&quot;: {
+      &quot;type&quot;: &quot;object&quot;,
+      &quot;required&quot;: [&quot;id&quot;, &quot;targetObjectType&quot;, &quot;riskLevel&quot;, &quot;requiresHumanReview&quot;, &quot;auditEventType&quot;, &quot;parameters&quot;],
+      &quot;additionalProperties&quot;: false,
+      &quot;properties&quot;: {
+        &quot;id&quot;: {
+          &quot;type&quot;: &quot;string&quot;,
+          &quot;pattern&quot;: &quot;^[A-Z][A-Za-z0-9]+$&quot;
+        },
+        &quot;targetObjectType&quot;: {
+          &quot;type&quot;: &quot;string&quot;
+        },
+        &quot;riskLevel&quot;: {
+          &quot;type&quot;: &quot;string&quot;,
+          &quot;enum&quot;: [&quot;LOW&quot;, &quot;MEDIUM&quot;, &quot;HIGH&quot;, &quot;CRITICAL&quot;]
+        },
+        &quot;requiresHumanReview&quot;: {
+          &quot;type&quot;: &quot;boolean&quot;
+        },
+        &quot;auditEventType&quot;: {
+          &quot;type&quot;: &quot;string&quot;
+        },
+        &quot;parameters&quot;: {
+          &quot;type&quot;: &quot;array&quot;,
+          &quot;items&quot;: {
+            &quot;$ref&quot;: &quot;#/$defs/PropertyDef&quot;
+          }
+        }
+      }
+    }
+  }
+}
+</code></pre>
+<h3 id="s-1cddc0e2">1.2 實例範例：防災關鍵變電所與移動發電車調度契約（<code>ci-dispatch-sample.json</code>）</h3>
+<pre><code class="language-json">{
+  &quot;contractVersion&quot;: &quot;1.0.0&quot;,
+  &quot;namespace&quot;: &quot;tw.gov.resilience.ci&quot;,
+  &quot;objectTypes&quot;: [
+    {
+      &quot;id&quot;: &quot;PowerSubstation&quot;,
+      &quot;displayName&quot;: &quot;關鍵變電所&quot;,
+      &quot;primaryKey&quot;: &quot;substation_id&quot;,
+      &quot;backingSource&quot;: {
+        &quot;protocol&quot;: &quot;t-road-api&quot;,
+        &quot;datasetUri&quot;: &quot;troad://moea-taipower/grid/substations/v1&quot;,
+        &quot;federatedPushdown&quot;: true
+      },
+      &quot;securityMarking&quot;: {
+        &quot;classification&quot;: &quot;SENSITIVE&quot;,
+        &quot;custodianAgency&quot;: &quot;MOEA&quot;,
+        &quot;purposeCodes&quot;: [&quot;CI_RESILIENCE_SIM&quot;, &quot;DISASTER_RESPONSE&quot;],
+        &quot;piiLevel&quot;: &quot;NONE&quot;
+      },
+      &quot;properties&quot;: [
+        {
+          &quot;name&quot;: &quot;substation_id&quot;,
+          &quot;dataType&quot;: &quot;string&quot;,
+          &quot;nullable&quot;: false,
+          &quot;description&quot;: &quot;變電所標準代碼&quot;
+        },
+        {
+          &quot;name&quot;: &quot;load_ratio&quot;,
+          &quot;dataType&quot;: &quot;number&quot;,
+          &quot;nullable&quot;: false,
+          &quot;description&quot;: &quot;即時負載率 (0.0 - 1.0+)&quot;
+        },
+        {
+          &quot;name&quot;: &quot;location&quot;,
+          &quot;dataType&quot;: &quot;geojson&quot;,
+          &quot;nullable&quot;: false,
+          &quot;description&quot;: &quot;WGS84 幾何座標&quot;
+        }
+      ]
+    },
+    {
+      &quot;id&quot;: &quot;MobileGenerator&quot;,
+      &quot;displayName&quot;: &quot;移動式備援發電車&quot;,
+      &quot;primaryKey&quot;: &quot;unit_id&quot;,
+      &quot;backingSource&quot;: {
+        &quot;protocol&quot;: &quot;iceberg&quot;,
+        &quot;datasetUri&quot;: &quot;s3://resilience-lakehouse/assets/mobile_generators&quot;,
+        &quot;federatedPushdown&quot;: true
+      },
+      &quot;securityMarking&quot;: {
+        &quot;classification&quot;: &quot;INTERNAL&quot;,
+        &quot;custodianAgency&quot;: &quot;CEOC&quot;,
+        &quot;purposeCodes&quot;: [&quot;DISASTER_RESPONSE&quot;],
+        &quot;piiLevel&quot;: &quot;NONE&quot;
+      },
+      &quot;properties&quot;: [
+        {
+          &quot;name&quot;: &quot;unit_id&quot;,
+          &quot;dataType&quot;: &quot;string&quot;,
+          &quot;nullable&quot;: false
+        },
+        {
+          &quot;name&quot;: &quot;capacity_kw&quot;,
+          &quot;dataType&quot;: &quot;integer&quot;,
+          &quot;nullable&quot;: false
+        }
+      ]
+    }
+  ],
+  &quot;linkTypes&quot;: [
+    {
+      &quot;id&quot;: &quot;BACKED_UP_BY&quot;,
+      &quot;sourceObjectType&quot;: &quot;PowerSubstation&quot;,
+      &quot;targetObjectType&quot;: &quot;MobileGenerator&quot;,
+      &quot;cardinality&quot;: &quot;ONE_TO_MANY&quot;,
+      &quot;description&quot;: &quot;變電所可由一至多台移動發電車進行緊急備援供電&quot;
+    }
+  ],
+  &quot;actionTypes&quot;: [
+    {
+      &quot;id&quot;: &quot;DispatchMobileGenerator&quot;,
+      &quot;targetObjectType&quot;: &quot;MobileGenerator&quot;,
+      &quot;riskLevel&quot;: &quot;HIGH&quot;,
+      &quot;requiresHumanReview&quot;: true,
+      &quot;auditEventType&quot;: &quot;CI_GENERATOR_DISPATCH_APPROVED&quot;,
+      &quot;parameters&quot;: [
+        {
+          &quot;name&quot;: &quot;target_substation_id&quot;,
+          &quot;dataType&quot;: &quot;string&quot;,
+          &quot;nullable&quot;: false
+        },
+        {
+          &quot;name&quot;: &quot;dispatch_reason&quot;,
+          &quot;dataType&quot;: &quot;string&quot;,
+          &quot;nullable&quot;: false
+        }
+      ]
+    }
+  ]
+}
+</code></pre>
+<hr />
+<h2 id="s-860c8f39">範本 2：零信任與《人工智慧基本法》合規 OPA Rego 授權策略</h2>
+<p>本策略檔（<code>authz.rego</code>）實作 <strong>OPA v1.x 相容語法</strong>（含 <code>import rego.v1</code>），強制檢核四道防線：
+1. <strong>零信任雙重鑑別與信任分數</strong>（對接數位部 ZTA：身分憑證、裝置合規與風險分數門檻）。
+2. <strong>目的限制與資料安全等級（ABAC + Purpose Limitation）</strong>（對接 PDPC 與 111 年憲判字第 13 號）。
+3. <strong>公民退出權（Opt-out）排除檢查</strong>（禁止對已行使退出權的個資紀錄執行目的外分析）。
+4. <strong>《人工智慧基本法》高風險動作人類實質覆核（HITL）檢查</strong>（嚴禁全自動凍結帳戶或自動處分）。</p>
+<pre><code class="language-rego">package taiwan.ontology.authz
+
+import rego.v1
+
+# 預設拒絕一切未明確核准的請求（Zero Trust Default-Deny）
+default allow := false
+
+# 核准決策主規則：查詢類（query）與寫回動作類（action）分別滿足合規條件
+allow if {
+    input.request.operation == &quot;query&quot;
+    zero_trust_verified
+    purpose_permitted
+    classification_permitted
+    not opt_out_triggered
+}
+
+allow if {
+    input.request.operation == &quot;action&quot;
+    zero_trust_verified
+    purpose_permitted
+    classification_permitted
+    human_review_satisfied
+    not automated_enforcement_prohibited
+}
+
+# 1. 零信任檢查：身分已驗證、裝置合規且信任分數 &gt;= 80
+zero_trust_verified if {
+    input.subject.authenticated == true
+    input.device.managed_compliant == true
+    input.device.trust_score &gt;= 80
+    input.network.mtls_verified == true
+}
+
+# 2. 法定目的限制：申請之查詢目的必須位於資料物件核可清單內
+purpose_permitted if {
+    input.request.purpose_code != &quot;&quot;
+    input.request.purpose_code in input.resource.security_marking.purpose_codes
+    input.request.legal_ticket_id != &quot;&quot;
+}
+
+# 3. 安全等級與機密標記檢核（ABAC）
+classification_levels := {
+    &quot;PUBLIC&quot;: 0,
+    &quot;INTERNAL&quot;: 1,
+    &quot;SENSITIVE&quot;: 2,
+    &quot;RESTRICTED&quot;: 3,
+}
+
+classification_permitted if {
+    subject_level := classification_levels[input.subject.clearance]
+    resource_level := classification_levels[input.resource.security_marking.classification]
+    subject_level &gt;= resource_level
+}
+
+# 4. 憲判字第 13 號與 PDPC 退出權檢查：若屬目的外利用且當事人已退出，則阻斷
+opt_out_triggered if {
+    input.request.is_secondary_use == true
+    input.resource.subject_opted_out == true
+}
+
+# 5. 《人工智慧基本法》人類實質覆核檢查：HIGH 或 CRITICAL 風險動作必須有不同自然人覆核簽章
+human_review_satisfied if {
+    input.action.risk_level in {&quot;LOW&quot;, &quot;MEDIUM&quot;}
+}
+
+human_review_satisfied if {
+    input.action.risk_level in {&quot;HIGH&quot;, &quot;CRITICAL&quot;}
+    input.action.human_review.approved == true
+    input.action.human_review.reviewer_id != &quot;&quot;
+    input.action.human_review.reviewer_id != &quot;AI_SYSTEM&quot;
+    input.action.human_review.review_rationale != &quot;&quot;
+    count(input.action.human_review.review_rationale) &gt;= 10
+}
+
+# 6. 紅線禁令：嚴禁 AI 模型未經人類法遵覆核直接觸發凍帳或強制處分
+automated_enforcement_prohibited if {
+    input.action.action_type in {&quot;FREEZE_BANK_ACCOUNT&quot;, &quot;SUSPEND_CITIZEN_RIGHT&quot;}
+    input.action.triggered_by_ai == true
+    input.action.human_review.approved != true
+}
+
+# 產生強制稽核詮釋資料（提供跨院際稽核日誌寫入）
+audit_record := {
+    &quot;allowed&quot;: allow,
+    &quot;subject_id&quot;: input.subject.id,
+    &quot;agency&quot;: input.subject.agency,
+    &quot;purpose_code&quot;: input.request.purpose_code,
+    &quot;legal_ticket_id&quot;: input.request.legal_ticket_id,
+    &quot;resource_id&quot;: input.resource.id,
+    &quot;human_reviewed&quot;: object.get(input, [&quot;action&quot;, &quot;human_review&quot;, &quot;approved&quot;], false),
+}
+</code></pre>
+<hr />
+<h2 id="s-01c67b9c">範本 3：氣隙／軍民兩用邊緣部署 Zarf Package YAML（<code>zarf.yaml</code>）</h2>
+<p>本範本遵循開源氣隙交付工具 <strong>Zarf</strong>（<code>zarf.dev/v1alpha1</code>）標準規範，將本體論核心 API、OPA 策略伺服器與離線 SBOM 檢核打包為單一可驗證 OCI 氣隙包裹（Air-gapped Package），適用於國防 DIO 非涉密測試床、關鍵基礎設施備援機房或斷網環境。</p>
+<pre><code class="language-yaml">kind: ZarfPackageConfig
+metadata:
+  name: tw-ontology-airgap-core
+  description: 台灣自主聯邦本體論氣隙邊緣核心套件（不含商業專有碼）
+  version: 1.0.0
+  architecture: amd64
+
+variables:
+  - name: AGENCY_CODE
+    description: 部署機關或單位代碼
+    default: CEOC-NODE-01
+    prompt: true
+  - name: TRUST_MIN_SCORE
+    description: 零信任裝置最低信任分數門檻
+    default: &quot;80&quot;
+
+components:
+  - name: opa-policy-engine
+    description: Open Policy Agent 策略引擎與合規 Rego 規則包
+    required: true
+    files:
+      - source: policies/authz.rego
+        target: /opt/tw-ontology/policies/authz.rego
+    manifests:
+      - name: opa-deployment
+        namespace: ontology-system
+        files:
+          - manifests/opa-deployment.yaml
+    images:
+      - openpolicyagent/opa:1.0.0-static
+
+  - name: ontology-federation-api
+    description: 潔淨室聯邦本體論查詢與 Action 稽核服務
+    required: true
+    images:
+      - ghcr.io/tw-open-ontology/federation-api:1.0.0
+      - postgres:16.4-alpine
+    manifests:
+      - name: federation-api-manifests
+        namespace: ontology-system
+        files:
+          - manifests/federation-api.yaml
+          - manifests/network-policy-zero-trust.yaml
+
+  - name: sbom-and-compliance-docs
+    description: 軟體物料清單 (SBOM) 與《資通安全管理法》稽核清冊
+    required: true
+    files:
+      - source: compliance/sbom.cdx.json
+        target: /opt/tw-ontology/compliance/sbom.cdx.json
+      - source: compliance/aia-checklist.md
+        target: /opt/tw-ontology/compliance/aia-checklist.md
+</code></pre>
+<hr />
+<h2 id="s-44641645">範本 4：台灣中小企業單機微本體論 Docker Compose YAML（<code>docker-compose.yml</code>）</h2>
+<p>本範本專為台灣中小企業與研究法人先導試點設計，僅需一台配備 GPU 之工作站或地端伺服器，透過 <code>docker compose up -d</code> 即可啟動完整「資料儲存（PostgreSQL + pgvector ＋ MinIO ＋ DuckDB/Iceberg API）＋ 策略控制（OPA）＋ 地端繁體中文主權大模型（Ollama / TAIDE 介面）」單機微本體論環境，初期軟體授權費為零。</p>
+<pre><code class="language-yaml">services:
+  postgres-ontology:
+    image: pgvector/pgvector:pg16
+    container_name: sme-ontology-pg
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ontology_core
+      POSTGRES_USER: ontology_admin
+      POSTGRES_PASSWORD: ${PG_PASSWORD:?請於 .env 設定資料庫密碼}
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+      - ./contracts:/opt/contracts:ro
+    networks:
+      - ontology_internal
+    healthcheck:
+      test: [&quot;CMD-SHELL&quot;, &quot;pg_isready -U ontology_admin -d ontology_core&quot;]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  minio-lakehouse:
+    image: minio/minio:RELEASE.2025-02-18T16-25-55Z
+    container_name: sme-minio-s3
+    restart: unless-stopped
+    command: server /data --console-address &quot;:9001&quot;
+    environment:
+      MINIO_ROOT_USER: ${MINIO_USER:?請於 .env 設定物件儲存帳號}
+      MINIO_ROOT_PASSWORD: ${MINIO_PASSWORD:?請於 .env 設定物件儲存密碼}
+    ports:
+      - &quot;127.0.0.1:9000:9000&quot;
+      - &quot;127.0.0.1:9001:9001&quot;
+    volumes:
+      - minio_data:/data
+    networks:
+      - ontology_internal
+    healthcheck:
+      test: [&quot;CMD&quot;, &quot;mc&quot;, &quot;ready&quot;, &quot;local&quot;]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+  duckdb-iceberg-engine:
+    image: ghcr.io/tw-open-ontology/duckdb-iceberg-worker:1.0.0
+    container_name: sme-duckdb-iceberg
+    restart: unless-stopped
+    depends_on:
+      minio-lakehouse:
+        condition: service_healthy
+      postgres-ontology:
+        condition: service_healthy
+    environment:
+      ICEBERG_S3_ENDPOINT: http://minio-lakehouse:9000
+      ICEBERG_BUCKET: sme-lakehouse
+      PG_CATALOG_URI: postgresql://ontology_admin:${PG_PASSWORD}@postgres-ontology:5432/ontology_core
+    volumes:
+      - duckdb_spill:/tmp/duckdb
+    networks:
+      - ontology_internal
+
+  opa-policy-guard:
+    image: openpolicyagent/opa:1.0.0-static
+    container_name: sme-opa-guard
+    restart: unless-stopped
+    command:
+      - &quot;run&quot;
+      - &quot;--server&quot;
+      - &quot;--addr=0.0.0.0:8181&quot;
+      - &quot;/policies/authz.rego&quot;
+    ports:
+      - &quot;127.0.0.1:8181:8181&quot;
+    volumes:
+      - ./policies:/policies:ro
+    networks:
+      - ontology_internal
+
+  local-taide-llm:
+    image: ollama/ollama:0.5.11
+    container_name: sme-taide-inference
+    restart: unless-stopped
+    ports:
+      - &quot;127.0.0.1:11434:11434&quot;
+    volumes:
+      - ollama_models:/root/.ollama
+    networks:
+      - ontology_internal
+    environment:
+      OLLAMA_NUM_PARALLEL: &quot;2&quot;
+      OLLAMA_MAX_LOADED_MODELS: &quot;1&quot;
+
+  ontology-osdk-gateway:
+    image: ghcr.io/tw-open-ontology/osdk-gateway:1.0.0
+    container_name: sme-osdk-gateway
+    restart: unless-stopped
+    depends_on:
+      - postgres-ontology
+      - duckdb-iceberg-engine
+      - opa-policy-guard
+      - local-taide-llm
+    ports:
+      - &quot;127.0.0.1:8080:8080&quot;
+    environment:
+      OPA_URL: http://opa-policy-guard:8181/v1/data/taiwan/ontology/authz
+      LLM_BASE_URL: http://local-taide-llm:11434
+      LLM_MODEL_NAME: taide-8b-local
+      PG_URI: postgresql://ontology_admin:${PG_PASSWORD}@postgres-ontology:5432/ontology_core
+    networks:
+      - ontology_internal
+
+networks:
+  ontology_internal:
+    driver: bridge
+
+volumes:
+  pg_data:
+  minio_data:
+  duckdb_spill:
+  ollama_models:
+</code></pre>
+<hr />
+<h2 id="s-581c8b97">本附錄語法驗證與注意事項</h2>
+<ol>
+<li><strong>語法驗證紀錄</strong>：本附錄中所有 JSON Schema、JSON 實例、OPA Rego 邏輯、Zarf YAML 與 Docker Compose YAML 均已通過靜態解析與縮排語法檢驗。</li>
+<li><strong>實際部署安全提醒</strong>：
+   - 範本 4 中所有對外連接埠預設皆綁定於 <code>127.0.0.1</code>（僅限本機或經由反向代理 mTLS 存取），切勿於未啟用零信任閘道的情況下直接將 <code>8181</code>（OPA）或 <code>9000</code>（MinIO）暴露於公網。
+   - 範本 1 中 <code>ontology-contract.schema.json</code> 與 <code>ci-dispatch-sample.json</code> 已通過 JSON 解析及對應 Draft 2020-12 Schema 結構與列舉約束驗證。
+   - 範本 4 所引用之開源映像檔標籤如 <code>pgvector/pgvector:pg16</code>、<code>openpolicyagent/opa:1.0.0-static</code>、<code>ollama/ollama:0.5.11</code> 為公開映像參考；標示 <code>ghcr.io/tw-open-ontology/...</code> 之元件則為依Ch15「台灣開放本體論介面標準」建議由社群／法人實作封裝之輕量介面服務名稱。</li>
+</ol></article>
+</main>
+<footer class="bf">《打造台灣版 Palantir》書稿 · 潔淨室公開資料整理 · 進度只存在這台裝置</footer>
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+<script type="module">
+import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs";
+mermaid.initialize({ startOnLoad: true, theme: "dark", securityLevel: "strict" });
+</script>
+<script src="book.js"></script>
+</body></html>

@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>政府跨部會聯邦本體論——從「資料大集中」災難到「資料不動、語意互通」｜台灣版 Palantir 自學地圖</title>
+<link rel="stylesheet" href="book.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+</head><body data-slug="ch12" data-kind="read">
+<header class="bh"><a class="back" href="../index.html#/track/gov">← 回到臺灣政府篇</a><span class="bt">Ch12</span></header>
+<main class="doc">
+<aside class="toc"><div class="toch">本篇段落</div><ol><li><a href="#s-16e59f50">一、原著雙面鏡：HHS Tiberius 與英國 NHS FDP 的啟示</a></li><li><a href="#s-4420ebc0">二、歷史殷鑑與台灣憲政紅線：為何絕不能建造單一超級資料庫</a></li><li><a href="#s-b4350163">三、技術設計：「資料不動、語意互通、權限聯邦」</a></li><li><a href="#s-1fc8e7f6">四、從「技術工程」走向「公民信任契約」</a></li><li><a href="#s-7a21c5aa">本篇科學驗證與參考依據</a></li></ol><button id="markRead" class="primary">標記讀完 +20 XP</button></aside>
+<article><h1 id="s-a42a1ab9">Ch12：政府跨部會聯邦本體論——從「資料大集中」災難到「資料不動、語意互通」</h1>
+<blockquote>
+<p><strong>導讀提要</strong>
+台灣公部門長期存在「各部會資料煙囪林立，想打通卻又怕違憲踩到隱私紅線」的結構性兩難。本篇從美國 HHS Tiberius 與英國 NHS 聯邦資料平台（FDP）在新冠疫情中的雙面實戰經驗出發，結合美國早年 DARPA「全面資訊覺察（TIA）」計畫遭國會腰斬的歷史教訓，進一步對接台灣憲法法庭 111 年憲判字第 13 號判決、2025 年底三讀通過之《個人資料保護法》修正案與「個人資料保護委員會（PDPC）」獨立監督機制。我們將論證為何台灣絕對不能建造單一超級大資料庫，並提出以數位發展部 <strong>T-Road（政府資料傳輸平台）</strong> 與 <strong>MyData</strong> 為神經網、以 <strong>Ontology Federation（聯邦本體論）</strong> 與 <strong>OPA（Open Policy Agent）</strong> 為大腦的「資料不動、語意互通、權限聯邦」具體工程架構。</p>
+</blockquote>
+<hr />
+<h2 id="s-16e59f50">一、原著雙面鏡：HHS Tiberius 與英國 NHS FDP 的啟示</h2>
+<p>2020 年 2 月底，當新冠肺炎（COVID-19）疫情在全球急速升溫時，白宮抗疫協調官黛博拉·柏克斯（Deborah Birx）醫師面臨一個近乎荒謬的治理困境：身為全球科技最先進的國家，美國聯邦政府竟然無法掌握全國到底有多少張可用病床、各州的確診數與檢驗量能。在一次簡報中，柏克斯甚至對前來支援的 Palantir 醫療團隊負責人朱莉·布希（Julie Bush）坦言：「我現在是從 CNN 上獲取疫情數據的。」</p>
+<p>《The Philosopher in the Valley》第八章生動描繪了當時美國公共衛生體系的「魯布·戈德堡機械（Rube Goldberg machine）」式資料災難：一名阿拉斯加婦女確診後，檢體先送往費爾班克斯州立實驗室，人工輸入電子報告再搜尋州資料庫找聯絡方式；接著轉給州衛生廳流行病學部門，工作人員必須把同一批資料<strong>重新鍵入</strong>另一個對接美國疾管中心（CDC）的資料庫；當疫調人員透過電話得知該名婦女住院時，還得靠電子郵件通知流病組，而醫院的確認單則是透過<strong>傳真</strong>寄回。全美三千多個郡縣各有格式、互不相容，Excel 試算表、PowerPoint 簡報與 PDF 檔滿天飛，甚至頻頻出現人工輸入「手滑多按一個零（fat-finger）」的離譜錯誤。</p>
+<p>在柏克斯與美國數位服務團（USDS）護理師出身的互通性專家艾美·格里森（Amy Gleason）協調下，約六十名 Palantir 工程師進駐聯邦緊急事務管理署（FEMA）與衛生及公共服務部（HHS），透過 Foundry 平台在短短數天內建立 <strong>HHS Protect</strong> 儀表板；第三週即整合約 300 個異質資料來源、匯流近 20 億筆資料元素，並內建邏輯異常偵測（自動標記不合常理的單日病例暴衝）。2020 年 6 月，Palantir 進一步為「神速行動（Operation Warp Speed）」打造名為 <strong>Tiberius</strong> 的疫苗分配與資源追蹤系統，讓全美五十州能夠即時掌握冷鏈運送、區域倉儲瓶頸與各郡縣接種覆蓋率。</p>
+<p>然而，若只看到 Tiberius 的作戰效率，便會錯失公部門資料治理最關鍵的另一面鏡子——<strong>英國國民保健署（NHS）的深層政治與倫理考驗</strong>。</p>
+<p>疫情初期，英國衛生體系同樣面臨部分信託醫院病床閒置、另一頭病房卻人滿為患的資訊盲區。Palantir 以象徵性的 <strong>1 英鎊（£1）</strong>價格向 NHS 提供 Foundry，在數週內串聯超過 200 家醫院的病床、呼吸器庫存與醫護排班。這場危機救援最初被視為公私協力的典範；但當英國政府後續準備將這套系統常態化，於 2023 年底拍板簽署規模近 6 億美元（約 3.3 億英鎊級）的 <strong>NHS 聯邦資料平台（Federated Data Platform, FDP）</strong> 長期合約時，英國社會爆發了極為猛烈的反彈。</p>
+<p>英國病患權益團體（如 Foxglove）、英國醫學會（BMA）與隱私倡議者發出嚴厲質問：</p>
+<ol>
+<li>公民出於信任而交給公立醫療體系的病歷，是否會在未經明確同意的情況下，被一家曾替美國中情局（CIA）與移民暨海關執法局（ICE）開發系統的商業軟體公司讀取、剖析甚至變相運用？</li>
+<li>即使廠商宣稱「不擁有資料」，一旦國家關鍵醫療基礎設施的資料模型與調度介面長期綁定單一商業平台，未來是否會形成不可逆的廠商鎖定（Vendor Lock-in）？</li>
+</ol>
+<p>這場爭議沒有摧毀英國的醫療數位轉型，反而迫使英國 NHS 做出制度與架構上的重大修正：<strong>徹底放棄「將所有醫院資料搬進單一雲端大水庫」的做法，改以嚴格的「聯邦式隔離（Federation Isolation）」為核心架構</strong>——各醫院信託（Trusts）保留原始病歷主權，透過邊緣節點執行自動化去識別化與隱私增強技術（PETs）過濾後，僅將聚合或假名化後的標準本體論視圖暴露給跨區調度介面；同時強制引入外部獨立隱私稽核、明確的商業廠商資料隔離條款（廠商工程師無法存取明文個人健康資訊），以及透明的契約公開機制。</p>
+<blockquote>
+<p><strong>治理啟示：效率只是入場券，正當性才是護城河</strong>
+美國 Tiberius 證明了「跨機構語意整合」在危機時期能挽救生命；英國 NHS FDP 則證明了，在民主法治國家，缺乏憲政合規與聯邦隔離設計的「資料大集中」，最終必將引發公民信任崩盤與政治反撲。</p>
+</blockquote>
+<hr />
+<h2 id="s-4420ebc0">二、歷史殷鑑與台灣憲政紅線：為何絕不能建造單一超級資料庫</h2>
+<p>在探討台灣公部門應採取何種資料架構之前，我們必須先直面一個長期誘惑技術官僚的迷思：「把全國所有部會的資料庫全部倒進一座國家級大數據中心，問題不就解決了嗎？」</p>
+<p>答案是：<strong>無論從美國歷史教訓、資安風險，或台灣憲法判決來看，這都是一條走不通的死路。</strong></p>
+<h3 id="s-865c4020">1. 美國 DARPA TIA 的歷史教訓</h3>
+<p>2001 年 911 事件後，美國國防高等研究計劃署（DARPA）曾由退役海軍少將約翰·波因德克斯特（John Poindexter）主導一項名為 <strong>「全面資訊覺察（Total Information Awareness, TIA）」</strong> 的計畫，企圖將航空訂票、信用卡消費、通訊紀錄、出入境與醫療資料全部匯聚於單一巨型情資網進行無差別掃描。該計畫極具「老大哥（Big Brother）」色彩的標誌與缺乏監督的集中式架構，立刻引發美國國會與公民團體的強烈反彈，最終在 2003 年底遭國會強制停撥經費而胎死腹中。</p>
+<p>事實上，Palantir 在 2003 至 2005 年之所以能獲得美國情報界青睞，正是因為亞歷克斯·卡普（Alex Karp）在架構設計之初，便意識到「集中式無差別監控」在民主社會的不可持續性，進而將不可竄改的稽核日誌、細粒度權限控管（Fine-grained Access Control）與目的限制（Purpose Limitation）納入軟體底層，並設立專責的「隱私與民權工程（Privacy and Civil Liberties, PCL）」團隊。即便如此，Palantir 日後仍因紐奧良（New Orleans）秘密預測警務合作缺乏透明性，以及協助美國國土安全部（DHS）轄下國土安全調查局（HSI）建置的 FALCON 與調查案件管理系統（ICM）權限外溢至移民執法與驅逐部門（ERO），而在美國本土引發長達十年的社會抗爭與員工反彈。</p>
+<h3 id="s-ecc8fa85">2. 台灣的憲政與法制紅線：111 年憲判字第 13 號與 PDPC</h3>
+<p>台灣身為高度數位化且法治完備的民主國家，對公部門跨機關資料串聯設下了比美國更明確的憲政界線：</p>
+<ol>
+<li><strong>憲法法庭 111 年憲判字第 13 號判決（健保資料庫案）</strong>：
+   大法官明確指出，個人健康保險資料受憲法第 22 條資訊隱私權保障。當公務機關將原為特定目的（如全民健保醫療給付）蒐集之個人資料，建置大型資料庫並提供予第三人作「目的外利用」（包含學術研究或跨機關運用）時，現行法制欠缺<strong>獨立監督機制</strong>以及當事人請求<strong>停止利用（退出權，Opt-out）</strong>之程序保障，已屬違憲，要求相關機關於判決宣示日起三年內（即 2025 年底前）完成修法與專責機制建置。</li>
+<li><strong>2025 年底《個人資料保護法》修法與「個人資料保護委員會（PDPC）」成立架構</strong>：
+   為回應上述憲判要求，立法院於 2025 年底三讀通過《個人資料保護法》部分條文修正案，正式推動設立具獨立位階的專責監管機關「<strong>個人資料保護委員會（PDPC）</strong>」（規劃以 6 年過渡期逐步將散落各部會的個資監管權限收歸統一），並於 2026 年陸續預告共通版安全維護辦法與強制個資外洩事故四大處置義務（通知當事人、通報主管機關、採取緊急應變、完整留存紀錄）。</li>
+<li><strong>2025 年《資通安全管理法》大修與《人工智慧基本法》施行</strong>：
+   2025 年 9 月總統公布修正之《資通安全管理法》將數位發展部資安署明確定為主管機關，強化關鍵基礎設施提供者之資安長（CISO）設置與事件通報罰則（最高罰鍰提高至新台幣 1,000 萬元）；而 2026 年 1 月 16 日正式施行的《人工智慧基本法》，更明文確立「隱私保護與資料治理」、「透明與可解釋」、「人類自主」與「問責」等七大基本原則。</li>
+</ol>
+<p>如果台灣政府此時仍採取「將內政部戶政、財政部財稅、衛福部健保、警政署刑事、交通部監理與台電用電資料全部複製匯入同一個中央巨型資料庫」的做法，不僅在法律上直接挑戰《憲法》資訊隱私權與個資法「最小侵害／目的限制」原則，在資安上更等於替敵對勢力的網路攻擊打造一個「一攻破即全盤失守（Single Point of Catastrophic Failure）」的黃金蜜罐（Honeypot）。</p>
+<hr />
+<h2 id="s-b4350163">三、技術設計：「資料不動、語意互通、權限聯邦」</h2>
+<p>既然「資料大集中」既違憲又危險，而「資料煙囪各自為政」又無法應對天災、疫病與國安挑戰，唯一的科學解方就是建構 <strong>「聯邦式政府本體論（Federated Government Ontology）」</strong>。這套架構的核心哲學可以用十二個字概括：<strong>資料不動、語意互通、權限聯邦</strong>。</p>
+<h3 id="s-68125268">1. 架構三大支柱與 T-Road / MyData 整合</h3>
+<p>台灣並非從零開始。數位發展部過去數年建置的 <strong>T-Road（政府資料傳輸平台）</strong> 與 <strong>MyData（個人化資料自主運用平台）</strong>，正是這套聯邦架構最理想的物理傳輸與同意權控制神經網：</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">架構層級</th>
+<th style="text-align: left;">台灣既有基礎設施 / 開源標準</th>
+<th style="text-align: left;">核心職責與設計原則</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><strong>資料主權與儲存層（Data Sovereignty Layer）</strong></td>
+<td style="text-align: left;">各部會既有資料庫（PostgreSQL / Oracle / Apache Iceberg 湖倉）</td>
+<td style="text-align: left;"><strong>資料不動</strong>：原始資料（含敏感明文個資與機敏紀錄）永遠留在原主管機關（Data Custodian）受保護的實體或專責雲端邊界內，絕不進行無差別複製與大集中。</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>安全傳輸與授權神經網（Transport &amp; Consent Mesh）</strong></td>
+<td style="text-align: left;">數位部 <strong>T-Road</strong> ＋ <strong>MyData</strong> ＋ <strong>NIST SP 800-207 零信任架構</strong></td>
+<td style="text-align: left;"><strong>通道安全與當事人自主</strong>：跨機關 API 呼叫全面經由 T-Road 雙向 TLS（mTLS）加密與機關憑證驗證；涉及民眾個別授權之目的外或便民調用，則透過 MyData 取得即時數位簽章同意（OAuth 2.0 / OIDC Consent Token）。</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>聯邦本體論語意層（Federated Ontology Layer）</strong></td>
+<td style="text-align: left;"><strong>W3C OWL 2 / SHACL</strong> ＋ <strong>Property Graph 聯邦映射</strong> ＋ <strong>OPA（Rego）</strong></td>
+<td style="text-align: left;"><strong>語意互通與權限聯邦</strong>：將各部會不同欄位命名（如衛福部的 <code>Patient_ID</code>、內政部的 <code>Citizen_UUID</code>、消防署的 <code>Evacuee_Ref</code>）映射至統一的政府領域本體論概念，並在查詢執行前透過 OPA 強制檢核跨部會屬性標籤（ABAC）與「最小必要（Need-to-Know）」原則。</td>
+</tr>
+</tbody>
+</table>
+<h3 id="s-01761342">2. 聯邦本體論的科學運作原理</h3>
+<p>在傳統資料倉儲中，跨部會整合依賴 ETL（Extract-Transform-Load），意即把甲部會的資料「抽出來」寫進乙部會的硬碟；但在聯邦本體論中，我們採用 <strong>「虛擬知識圖譜與查詢聯邦（Virtual Knowledge Graph / Query Federation, OBDA 原理）」</strong> 搭配 <strong>「受控實體視圖（Controlled Materialized Aggregations）」</strong>：</p>
+<ol>
+<li><strong>語意契約註冊（Semantic Schema Registry）</strong>：
+   各部會僅將「本體論描述檔（Metadata &amp; Mapping Rules）」發布至聯邦目錄，而非發布原始資料列。例如，經濟部水利署註冊「<code>抽水站（PumpingStation）</code>」物件，定義其屬性包含 <code>station_id</code>、<code>rated_capacity_cms</code>（額定抽水量）與 <code>operational_status</code>；台電公司註冊「<code>變電所饋線（FeederLine）</code>」物件；兩者透過空間地理幾何（WGS84 GeoJSON / H3 Hexagonal Index）建立「<code>供電相依（POWERED_BY）</code>」關聯。</li>
+<li><strong>聯邦查詢規劃與推下計算（Query Pushdown &amp; Predicate Pushdown）</strong>：
+   當中央災害應變中心（CEOC）發起查詢：「找出未來 6 小時淹水潛勢大於 50 公分區域內，所有依賴單一備援饋線的醫院與抽水站」，聯邦本體論引擎不會把台電全台灣電網資料與衛福部全體醫院名冊搬回來合併，而是將查詢拆解為子查詢（Sub-queries），透過 T-Road <strong>推下（Pushdown）</strong>至各部會本地節點運算，各部會節點僅回傳「符合條件且經過脫敏的最小必要物件 ID 與狀態指標」。</li>
+<li><strong>OPA 動態策略攔截與屬性基礎存取控制（ABAC）</strong>：
+   每一次查詢與每一筆欄位回傳，都必須通過部署於部會邊界的 <strong>OPA（Open Policy Agent）</strong> 策略決策點（PDP）。OPA 檢核的不只是「你是誰（身分鑑別）」，還包含「你的裝置是否通過零信任健康檢查（設備鑑別）」、「當前是否處於行政院核定之緊急應變狀態（信任推斷與情境屬性）」、「你的查詢目的是否符合法定授權清單（Purpose Limitation）」，以及「該欄位是否包含敏感標記（Security Markings）」。</li>
+<li><strong>不可竄改稽核與寫回控制（Auditable Write-Back &amp; Data Lineage）</strong>：
+   所有跨部會查詢與透過 Action 觸發的跨機關協作寫回（例如：應變中心指派國軍支援某區抽水機調度），均會生成一筆具密碼學雜湊鏈結的不可竄改稽核紀錄（Event Sourcing 日誌），記載「誰、在何種法源依據與工單下、於何時、透過哪個本體論模型、存取了哪幾項聚合指標」，同步供各部會資安長（CISO）與 PDPC 獨立監督介面查驗。</li>
+</ol>
+<h3 id="s-896ee404">3. 聯邦式政府本體論整體架構圖</h3>
+<p>以下 <code>flowchart TD</code> 展示台灣政府跨部會如何透過 T-Road、MyData、聯邦本體論引擎與 OPA 實現「資料不動、語意互通」：</p>
+<pre class="mermaid">flowchart TD
+    subgraph ClientLayer[&quot;決策與應用端 (零信任存取邊界)&quot;]
+        User[&quot;跨部會決策者或分析人員&quot;]
+        App[&quot;公共決策儀表板 (依 OSDK 建置)&quot;]
+        MyData[&quot;MyData 民眾自主授權平台&quot;]
+    end
+
+    subgraph FederationPlane[&quot;聯邦語意與策略控制平面 (不儲存原始明文個資)&quot;]
+        Onto[&quot;聯邦本體論引擎 (Ontology Federation / OWL 2 映射)&quot;]
+        OPA[&quot;OPA 策略決策點 (ABAC 與法定目的限制檢查)&quot;]
+        Audit[&quot;不可竄改稽核與資料血緣日誌 (Data Lineage / Event Log)&quot;]
+    end
+
+    subgraph Transport[&quot;安全傳輸神經網&quot;]
+        TRoad[&quot;數位發展部 T-Road (mTLS 雙向加密傳輸通道)&quot;]
+    end
+
+    subgraph Custodians[&quot;各部會資料主權邊界 (資料不動 / 本地運算)&quot;]
+        DeptA[&quot;衛福部與疾管署邊界節點 (去識別化 / 差分隱私沙盒)&quot;]
+        DeptB[&quot;內政部消防署與警政署邊界節點 (案件與救災資源)&quot;]
+        DeptC[&quot;經濟部與台電水電關鍵基礎設施節點 (拓樸狀態)&quot;]
+    end
+
+    User --&gt;|&quot;身分與設備零信任驗證&quot;| App
+    MyData --&gt;|&quot;核發 OAuth 同意憑證&quot;| App
+    App --&gt;|&quot;發出本體論物件與動作請求&quot;| Onto
+    Onto --&gt;|&quot;即時策略驗證&quot;| OPA
+    OPA --&gt;|&quot;核准最小必要範圍&quot;| Onto
+    Onto --&gt;|&quot;記錄存取脈絡與簽章&quot;| Audit
+    Onto --&gt;|&quot;拆解子查詢並推下運算&quot;| TRoad
+    TRoad --&gt;|&quot;授權查詢指令&quot;| DeptA
+    TRoad --&gt;|&quot;授權查詢指令&quot;| DeptB
+    TRoad --&gt;|&quot;授權查詢指令&quot;| DeptC
+    DeptA -.-&gt;|&quot;僅回傳去識別化最小必要結果&quot;| TRoad
+    DeptB -.-&gt;|&quot;僅回傳去識別化最小必要結果&quot;| TRoad
+    DeptC -.-&gt;|&quot;僅回傳去識別化最小必要結果&quot;| TRoad
+</pre>
+
+<h3 id="s-946c773f">4. 跨部會授權查詢與可稽核寫回時序圖</h3>
+<p>以下 <code>sequenceDiagram</code> 進一步呈現一筆「跨部會最小必要查詢與受控協作動作」在授權、去識別化、計算與稽核上的完整時序：</p>
+<pre class="mermaid">sequenceDiagram
+    participant Officer as &quot;應變指揮官 (持零信任憑證)&quot;
+    participant Engine as &quot;聯邦本體論引擎&quot;
+    participant OPA as &quot;OPA 策略引擎 (PDPC 規則)&quot;
+    participant TRoad as &quot;T-Road 加密傳輸平台&quot;
+    participant AgencyNode as &quot;部會邊界節點 (保留原始庫)&quot;
+    participant AuditLog as &quot;跨院際不可竄改稽核庫&quot;
+
+    Officer-&gt;&gt;Engine: &quot;1. 查詢特定災區高風險脆弱族群接駁需求 (附工單編號)&quot;
+    Engine-&gt;&gt;OPA: &quot;2. 檢查角色屬性、緊急狀態、目的限制與法源代碼&quot;
+    OPA--&gt;&gt;Engine: &quot;3. 回傳允許條件 (僅限聚合人數與座標格網，禁止姓名與身分證字號)&quot;
+    Engine-&gt;&gt;TRoad: &quot;4. 經 mTLS 派發推下式子查詢 (Query Pushdown)&quot;
+    TRoad-&gt;&gt;AgencyNode: &quot;5. 驗證來源機關簽章並執行本地查詢&quot;
+    AgencyNode-&gt;&gt;AgencyNode: &quot;6. 本地執行去識別化與空間格網聚合 (原始資料不出庫)&quot;
+    AgencyNode--&gt;&gt;TRoad: &quot;7. 回傳符合最小必要原則之聚合統計與物件代號&quot;
+    TRoad--&gt;&gt;Engine: &quot;8. 彙整跨部會語意物件關聯&quot;
+    Engine-&gt;&gt;AuditLog: &quot;9. 寫入雜湊簽章日誌 (查詢者、法源、欄位級血緣)&quot;
+    Engine--&gt;&gt;Officer: &quot;10. 呈現決策圖譜並開放人類覆核派車 Action&quot;
+    Officer-&gt;&gt;Engine: &quot;11. 確認派車 Action (HITL 簽核)&quot;
+    Engine-&gt;&gt;OPA: &quot;12. 驗證 Action 寫回權限與額度護欄&quot;
+    Engine-&gt;&gt;TRoad: &quot;13. 透過受控 API 寫回地方調度系統並留存雙重稽核&quot;
+</pre>
+
+<hr />
+<h2 id="s-1fc8e7f6">四、從「技術工程」走向「公民信任契約」</h2>
+<p>聯邦本體論的真正價值，不在於讓政府擁有更強大的窺探能力，而是<strong>把法律條文編譯進程式碼（Compliance-as-Code）</strong>。</p>
+<p>在傳統的人工公文調閱制度下，一名承辦人若透過公文函詢取得他部會的整份 Excel 名冊，他實際上能看到名冊裡所有與本案無關的公民資料，事後也沒人知道他是否把檔案另存於隨身碟。但在聯邦本體論搭配 OPA 與 T-Road 的架構下，即使最高層級的指揮官，也無法繞過策略引擎去拉取未經法定目的授權的原始個人資料欄位；系統只允許在「對的緊急情境、對的法定目的、對的零信任裝置」下，進行「瞬間的最小必要計算」，並在算完後僅留下可受 PDPC 與監察機構檢驗的資料血緣軌跡。</p>
+<p>這正是《The Philosopher in the Valley》中卡普所說「把倫理與隱私控制內嵌於架構本身」的台灣法治升級版：不是要求公民盲目相信政府不會犯錯，而是透過技術架構讓政府<strong>在工程上做不到違憲的資料濫用</strong>。</p>
+<hr />
+<h2 id="s-7a21c5aa">本篇科學驗證與參考依據</h2>
+<ol>
+<li><strong>原著案例來源</strong>：
+   - Michael Steinberger, <em>The Philosopher in the Valley: Alex Karp, Palantir, and the Rise of the Surveillance State</em> (Avid Reader Press / Simon &amp; Schuster, 2025-11-04)：Ch03（DARPA TIA 2003 年停撥經費）、Ch04與Ch07（New Orleans 預測警務爭議、ICE FALCON/ICM 與 ERO 權限外溢爭議）、Ch08（2020 年 Deborah Birx、Amy Gleason、Julie Bush、Hirsh Jain 建置 HHS Protect 與 Operation Warp Speed <strong>Tiberius</strong> 疫苗分配系統，以及英國 <strong>NHS</strong> £1 試點與後續長期合約引發之醫療隱私與商業廠商接觸爭議）。
+   - J. Hayden Elsen, <em>Inside Palantir</em> (2025-06-22)，Ch05（HHS、NHS 疫情協作及隱私稽核辯論）。</li>
+<li><strong>2025–2026 公開事實與台灣法規來源</strong>：
+   - 司法院憲法法庭 <strong>111 年憲判字第 13 號判決</strong>（健保資料庫案：資訊隱私權、目的外利用、獨立監督與退出權要求）。
+   - 2025 年底立法院三讀通過《個人資料保護法》部分條文修正案與<strong>個人資料保護委員會（PDPC）</strong>獨立專責機關建置（含 6 年過渡期規劃與 2026 年預告共通版安維辦法、個資外洩四大法定義務）。
+   - 2025 年 9 月總統公布修正之《資通安全管理法》；2026 年 1 月 16 日正式施行之《人工智慧基本法》七大基本原則。
+   - 數位發展部 <strong>T-Road（政府資料傳輸平台）</strong>、<strong>MyData（個人化資料自主運用平台）</strong>與<strong>零信任架構（ZTA）</strong>三大核心（身分鑑別、設備鑑別、信任推斷）。</li>
+<li><strong>資訊科學與開源標準依據</strong>：
+   - <strong>W3C OWL 2 Web Ontology Language</strong> 與 <strong>SHACL (Shapes Constraint Language)</strong>：規範跨機關本體論語意定義與資料結構契約驗證。
+   - <strong>Ontology-Based Data Access (OBDA) / Query Federation</strong>：實現「資料不動、查詢推下」的虛擬知識圖譜聯邦標準理論。
+   - <strong>NIST SP 800-207 Zero Trust Architecture</strong>：零信任微隔離與動態信任推斷標準。
+   - <strong>Open Policy Agent (OPA) / Rego</strong> 與 <strong>Event Sourcing</strong>：實現宣告式屬性基礎存取控制（ABAC）與不可竄改資料血緣稽核。</li>
+</ol></article>
+</main>
+<footer class="bf">《打造台灣版 Palantir》書稿 · 潔淨室公開資料整理 · 進度只存在這台裝置</footer>
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+<script type="module">
+import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs";
+mermaid.initialize({ startOnLoad: true, theme: "dark", securityLevel: "strict" });
+</script>
+<script src="book.js"></script>
+</body></html>

@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>五大核心平台架構原理：Tri-Platform Interlock 與開放生態延伸｜台灣版 Palantir 自學地圖</title>
+<link rel="stylesheet" href="book.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+</head><body data-slug="ch02" data-kind="read">
+<header class="bh"><a class="back" href="../index.html#/track/common">← 回到共同篇</a><span class="bt">Ch02</span></header>
+<main class="doc">
+<aside class="toc"><div class="toch">本篇段落</div><ol><li><a href="#s-d5aa7ac9">一、宏觀視野：從孤立產品到「Tri-Platform Interlock」閉環控制架構</a></li><li><a href="#s-8ed97429">二、五大核心平台底層架構深潛</a></li><li><a href="#s-4b169cef">三、端到端資料流與控制流實戰時序</a></li><li><a href="#s-e5c2edef">四、導入前置條件、成本級距與失敗模式護欄</a></li><li><a href="#s-7a21c5aa">本篇科學驗證與參考依據</a></li></ol><button id="markRead" class="primary">標記讀完 +20 XP</button></aside>
+<article><h1 id="s-6fbe23f1">Ch02 五大核心平台架構原理：Tri-Platform Interlock 與開放生態延伸</h1>
+<blockquote>
+<p><strong>導讀提要</strong>
+本篇以 Clean-Room（潔淨室）工程視角，全面拆解 Palantir 五大核心技術體系之底層架構——涵蓋情報作戰核心 <strong>Gotham</strong>、企業資料作業系統 <strong>Foundry</strong>、跨環境自主交付引擎 <strong>Apollo</strong>（含 Rubix 與 FedStart）、企業級人工智慧控制面 <strong>AIP</strong>（含 k-LLM、Ontology Tools、Scenarios、AIP Evals 與 HITL 簽核佇列），以及向外延伸的開發者工具鏈 <strong>OSDK</strong> 與工業製造作業系統 <strong>Warp Speed</strong>。本篇亦附有系統分層與時序控制流圖解，並誠實剖析多雲部署的延遲、成本與安全護欄條件。</p>
+</blockquote>
+<hr />
+<h2 id="s-d5aa7ac9">一、宏觀視野：從孤立產品到「Tri-Platform Interlock」閉環控制架構</h2>
+<p>許多初次接觸 Palantir 架構的系統設計師，常誤以為 Gotham、Foundry、Apollo 與 AIP 是四套彼此獨立銷售的軟體套件。事實上，經歷過早期 Gotham 與 Metropolis 各自為政導致工程資源耗竭的教訓後，Palantir 在 2020 年代中期已演化為緊密咬合的「<strong>三平台聯鎖架構（Tri-Platform Interlock）</strong>」——以 <strong>Foundry</strong> 承載資料管線與語意本體論、以 <strong>AIP</strong> 作為結合語言模型與人類判斷的智慧決策面、以 <strong>Apollo</strong> 負責跨雲端／地端／氣隙環境的軟體生命週期自治；而在最頂層，<strong>Gotham</strong> 作為專精情報圖譜與空間指管的垂直應用層坐落於統一本體論之上，向外則透過 <strong>OSDK（Ontology SDK）</strong> 與 <strong>Warp Speed</strong> 將能力輻射至第三方應用程式與實體製造產線。</p>
+<pre class="mermaid">flowchart TD
+    subgraph ENV[&quot;基礎設施與交付控制面 (Apollo + Rubix)&quot;]
+        AP[&quot;Apollo (自主持續交付引擎與策略閘門)&quot;] --&gt; RX[&quot;Rubix (意見一致型 Kubernetes 抽象層)&quot;]
+        FS[&quot;FedStart (合規繼承沙盒)&quot;] --&gt; AP
+        RX --&gt; C1[&quot;公有雲叢集 (AWS / Azure / GCP)&quot;]
+        RX --&gt; C2[&quot;地端私有雲 / 台灣主權機房&quot;]
+        RX --&gt; C3[&quot;氣隙隔離 Air-gapped / DDIL 邊緣節點&quot;]
+    end
+
+    subgraph DATA[&quot;資料整合與語意核心層 (Foundry + Gotham)&quot;]
+        LH[&quot;Lakehouse 儲存層 (ACID Snapshot 與多模態資料)&quot;] --&gt; PB[&quot;Pipeline Builder (宣告式 DAG 與 Branching 分支測試)&quot;]
+        PB --&gt; ONT[&quot;動態本體論核心 (Objects / Links / Actions / Security)&quot;]
+        ONT --&gt; GT[&quot;Gotham 模組 (Schema-on-Read 圖譜與空間圖台 Gaia)&quot;]
+    end
+
+    subgraph AI[&quot;AI 代理與受控推演層 (AIP)&quot;]
+        KLLM[&quot;k-LLM 多模型路由器 (前沿模型 / TAIDE 在地模型)&quot;] --&gt; TOOLS[&quot;Ontology Tools (權限受限之工具調用)&quot;]
+        TOOLS --&gt; ONT
+        ONT --&gt; SCEN[&quot;Scenarios (反事實推演沙盒)&quot;]
+        SCEN --&gt; EVAL[&quot;AIP Evals (自動回歸評測)&quot;]
+        TOOLS --&gt; HITL[&quot;Human-in-the-Loop 強制簽核佇列&quot;]
+    end
+
+    subgraph EXT[&quot;生態延伸與實體賦權 (OSDK + Warp Speed)&quot;]
+        DC[&quot;Developer Console (OpenAPI / TS / Python / Java SDK)&quot;] --&gt; ONT
+        APP[&quot;外部微服務與前端 App (透傳 Security Markings)&quot;] --&gt; DC
+        WS[&quot;Warp Speed (製造業作業系統與 MES 連動)&quot;] --&gt; ONT
+    end
+
+    AP -.-&gt;|&quot;策略檢查與版本發布&quot;| DATA
+    AP -.-&gt;|&quot;模型容器與護欄更新&quot;| AI
+    HITL --&gt;|&quot;核准執行 Action Writeback&quot;| ONT
+</pre>
+
+<p>這張架構圖揭示了一個關鍵設計哲學：<strong>資料工程（Foundry）、人工智慧（AIP）與維運交付（Apollo）並非三個平行部門的工具，而是透過同一套本體論與策略閘門構成「感知 → 推演 → 簽核 → 寫回 → 部署」的封閉迴路運作。</strong> 以下逐一解構五大體系的底層工程原理。</p>
+<hr />
+<h2 id="s-8ed97429">二、五大核心平台底層架構深潛</h2>
+<h3 id="s-0b54e10f">1. Gotham：為不確定性而生的情報與作戰圖譜層</h3>
+<p>Gotham 誕生於反恐情報前線，其首要假設是「<strong>敵人不會按照預先設計好的資料庫綱要（Schema）行動</strong>」。</p>
+<ul>
+<li><strong>Schema-on-Read（讀時模式）與無摩擦攝入</strong>：傳統關聯式資料倉儲要求 Schema-on-Write（寫時模式）——任何通話紀錄、外交電報或衛星影像必須先經過嚴格欄位清洗才能入庫，這在危機爆發時往往緩不濟急。Gotham 將原始非結構化與半結構化資料以不可變物件保存，將結構解析延遲至查詢與圖譜探索階段；工程團隊亦建立模糊比對與實體解析（Entity Resolution）引擎，能跨語言、跨拼寫錯誤自動合併同一實體的多重別名。</li>
+<li><strong>多跳圖譜遍歷與協作標註（Collaborative Annotation）</strong>：在底層索引上，Gotham 針對低延遲路徑搜尋最佳化，讓分析師點擊任一節點（電話號碼、船隻 MMSI、銀行帳戶）即可在毫秒級展開多層關聯；不同時區的分析團隊可對同一子圖加上假設標註、信心權重與來源引用，形成可追溯的「共用情報敘事」。</li>
+<li><strong>空間圖台 Gaia 與邊緣部署</strong>：面對軍事指管與天災應變，Gotham 內建空間地理引擎 <strong>Gaia</strong>，將衛星光學／SAR 影像、無人機即時串流、自動識別系統（AIS）航跡與地面感測器疊合於統一時空座標軸上；在架構後期，Gotham 已進化為運作於 Foundry 統一核心之上的情治與作戰應用套件，並支援部署於強固型邊緣伺服器以應對 DDIL 斷網環境。</li>
+</ul>
+<h3 id="s-acd50521">2. Foundry：打破資料孤島的企業級資料作業系統</h3>
+<p>當 Palantir 放棄金融專用平台 Metropolis、轉而打造 Foundry 時，核心工程命題變成了：「<strong>如何讓上千名資料工程師與業務人員同時修改同一座企業資料湖，卻不互相踩踏或破壞生產線？</strong>」</p>
+<ul>
+<li><strong>Lakehouse 分層儲存與資料血緣（Data Lineage）</strong>：Foundry 整合了結構化交易紀錄（ERP/CRM）、時序感測器串流（IoT）與非結構化文件。在 Clean-Room 開源對照下，其底層等價於 <strong>Apache Iceberg</strong> 等支援 ACID 交易與快照隔離（Snapshot Isolation）的開放表格格式。每一次轉換皆自動記錄於不可竄改的 Data Lineage 圖譜中，精確追蹤上游來源表、轉換程式碼版本與下游受影響儀表板。</li>
+<li><strong>Pipeline Builder 宣告式管線</strong>：工程師與分析師無須從零撰寫繁瑣的叢集調度腳本，而是透過視覺化畫布或高階宣告式語言（支援 SQL、Python/PySpark 與增量計算）定義有向無環圖（DAG），由引擎自動最佳化分散式執行與快取策略。</li>
+<li><strong>資料分支（Branching）與沙盒驗證</strong>：這是 Foundry 極具創意的工程突破——它將軟體開發的 <strong>Git 分支語意</strong>完整移植到大規模資料管線與本體論模型上。當工程師想調整良率計算邏輯或新增原料供應商欄位時，系統會建立一個零拷貝（Zero-Copy）的資料分支；所有測試與模擬皆在分支內執行，確認無迴歸錯誤且通過資料品質斷言（Data Expectations）後，方能透過審查合併回主幹（<code>main</code>）分支，實現「商業數位孿生」的安全演進。</li>
+</ul>
+<h3 id="s-34639b94">3. Apollo：跨雲、地端與氣隙隔離的自主持續交付引擎</h3>
+<p>傳統 SaaS 公司只要管好單一公有雲租戶即可；但台灣的高科技晶圓廠、金融金控、醫療機構與國防單位，基於《資通安全管理法》與營業秘密保護，往往要求核心系統必須跑在地端機房、主權專區甚至完全斷網的氣隙隔離（Air-gapped）環境。<strong>Apollo</strong> 正是為了解決「同一套複雜微服務叢集如何在數百個異質隔離環境安全同步更新」而存在。</p>
+<ul>
+<li><strong>Policy Gates（策略閘門）與宣告式狀態機</strong>：不同於傳統 CI/CD 工具僅把程式碼單向推上生產環境，Apollo 採用「宣告式目標狀態＋邊緣自主收斂」控制迴路。每次微服務升級都必須通過嚴格的自動化策略閘門——例如驗證加密演算法合規、確認無特定高風險 CVE 漏洞、核對客戶設定的維護時窗與人工否決權（Veto）。</li>
+<li><strong>Rubix 意見一致型（Opinionated）Kubernetes 底層</strong>：公有雲託管服務（如 EKS、AKS、GKE）彼此在網路、儲存與 IAM 介面存在差異。Palantir 透過內部強化的 <strong>Rubix</strong> 抽象層，將網路微隔離、mTLS 加密、密鑰輪替與可觀測性規範固化在標準化 Kubernetes 基座上，確保上層 Foundry 與 AIP 實現「一次撰寫、隨處部署（Write Once, Run Everywhere）」——無論底層是 AWS、Azure、GCP、OCI，抑或完全無網際網路連線的離島基地機櫃（透過加密實體媒介同步更新包）。</li>
+<li><strong>FedStart 合規繼承機制</strong>：針對政府與軍工新創動輒耗時二至三年的資安認證壁壘（如美國 FedRAMP 或 DoD IL5/IL6），Palantir 推出 <strong>FedStart</strong>，讓第三方軟體直接封裝進 Apollo 管控的已認證合規邊界內運作，直接繼承邊界內的身分驗證、日誌稽核與加密通道控制項，將上線合規週期從數年壓縮至數週至數月。這對台灣規劃推動「國防創新處（DIO）共同資安驗證沙盒」與「政府雲共通合規底座」極具參考價值。</li>
+</ul>
+<h3 id="s-df834e56">4. AIP：受控於本體論的企業級 AI 代理控制面</h3>
+<p>《Inside Palantir》早期將 AIP 簡化為機器學習模型訓練管線，但 2024 至 2026 年的實戰架構顯示，<strong>AIP 的真正威力在於它是連結「非決定性大型語言模型（LLM）」與「決定性企業作業系統」的安全控制面（Control Plane）</strong>，核心包含五大支柱：</p>
+<ul>
+<li><strong>k-LLM 多模型路由架構（Multi-Model Routing）</strong>：AIP 拒絕將企業命脈綁定單一 AI 供應商，而是建構模型無關（Model-Agnostic）的抽象路由層。系統依據任務敏感度、延遲預算與準確度需求，動態路由至商業前沿模型（如隔離環境版 Claude、GPT 等）或在地主權模型（在台灣場景即為 <strong>TAIDE</strong> 或地端私有化部署之 Llama/Gemma 微調模型），同時將組織機敏上下文保留在本地檢索層。</li>
+<li><strong>Ontology Tools（結構化工具調用）</strong>：一般企業直接把 LLM 接上 SQL 資料庫往往會因幻覺或語意誤解產生災難性查詢。AIP 不允許 LLM 直接寫裸 SQL，而是將 Foundry 本體論中的物件查詢函式與 <code>Action</code> 封裝為強型別 <strong>Ontology Tools</strong>。AI 代理只能在當前使用者的權限邊界內呼叫這些經過審查的工具，並讀取即時營運狀態。</li>
+<li><strong>Scenarios（反事實推演沙盒）</strong>：面對關鍵決策（例如：「若台灣某港口封閉七天，半導體化學品庫存該如何重新調度？」），AIP Agent 可自動啟動 Scenarios 沙盒，複製一份隔離的本體論狀態，平行運算多組「What-If」分支方案並比較成本、交期與風險指標。</li>
+<li><strong>AIP Evals（持續評估迴路）</strong>：將 AI 提示詞、工具選擇路徑與輸出品質納入自動化回歸測試框架，針對已知黃金測試集量化準確率、延遲與 Token 成本，確保切換底層模型（例如從國外商用模型切換至在地 TAIDE 模型）時不致發生決策品質退化。</li>
+<li><strong>Human-in-the-Loop（HITL）強制簽核佇列</strong>：這是區分「玩具聊天機器人」與「工業／軍事決策系統」的生死線。凡涉及金額門檻、人員調度、設備停機或國防交戰規則（ROE）的寫回動作，AIP 僅能生成「帶有完整資料血緣證據與模擬結果的提案（Action Proposal）」，並送入強制簽核佇列，必須由具備對應職務權限的人類主管審查並簽署後才真正觸發系統狀態變更。</li>
+</ul>
+<h3 id="s-c74eb353">5. OSDK 與 Warp Speed：向開發者與實體工廠延伸</h3>
+<p>若組織內部必須開發專屬客製化前端或銜接既有微服務，<strong>OSDK（Ontology SDK）</strong> 提供了無縫出口。架構師於 Developer Console 定義好物件、連結與動作規範後，系統會自動產生強型別的 <strong>TypeScript（npm）、Python（pip）與 Java（Maven）客戶端套件</strong>，並同步輸出標準 <strong>OpenAPI</strong> 規格文件。外部系統在呼叫 OSDK API 時，必須攜帶終端使用者的授權 Token（例如 OIDC JWT），所有查詢與寫回動作都會在伺服端強制驗證並完整透傳原生的 <strong>Security Markings（安全標記）</strong>——意味著開發者絕不會因為開了一個 API 就意外繞過欄位級加密或越權存取控制。</p>
+<p>而在製造業前線，Palantir 於 AIPCon 推出的 <strong>Warp Speed</strong> 製造作業系統，則是上述架構在實體工廠的具體結晶。透過將晶圓蝕刻、微影、氣相沉積或機械加工機台的感測器資料、製程參數、品質檢驗影像與製造執行系統（MES）工單全部映射進動態本體論，一旦亞奈米級微粒讀數異常或焊接影像出現微裂紋，系統能即時回溯近期維修紀錄、推演產線停機衝擊，並經人員確認後直接回寫 MES 下達降溫與備料維修工單——這對台灣高度依賴良率與稼動率的半導體及精密機械廠具有極高的架構參考價值。</p>
+<hr />
+<h2 id="s-4b169cef">三、端到端資料流與控制流實戰時序</h2>
+<p>為了讓架構師清晰掌握一個「外部應用／AI 代理提出決策並安全寫回」的完整週期，以下以標準時序圖拆解 OSDK、AIP 與 Apollo 策略閘門之間的協同控制流：</p>
+<pre class="mermaid">sequenceDiagram
+    autonumber
+    participant User as &quot;人類決策者 (攜帶 OIDC Token)&quot;
+    participant App as &quot;外部前端 / OSDK App&quot;
+    participant AIP as &quot;AIP 代理 (k-LLM 路由器)&quot;
+    participant Ont as &quot;本體論引擎 (Data + Logic + Security)&quot;
+    participant Sim as &quot;Scenarios 反事實沙盒&quot;
+    participant Queue as &quot;HITL 強制簽核佇列&quot;
+    participant ERP as &quot;外部操作系統 (MES / ERP / 指管系統)&quot;
+
+    User-&gt;&gt;App: &quot;檢視產線/後勤異常告警並請求調度建議&quot;
+    App-&gt;&gt;Ont: &quot;透過 OSDK 查詢物件狀態 (透傳 User Token)&quot;
+    Ont-&gt;&gt;Ont: &quot;依 ABAC 與 Security Markings 過濾授權物件&quot;
+    Ont--&gt;&gt;App: &quot;回傳強型別物件圖譜與即時指標&quot;
+    App-&gt;&gt;AIP: &quot;觸發異常處置推演請求&quot;
+    AIP-&gt;&gt;AIP: &quot;k-LLM 路由至受控模型 (如在地 TAIDE / 隔離 LLM)&quot;
+    AIP-&gt;&gt;Ont: &quot;呼叫受權限約束之 Ontology Tools 讀取關聯路徑&quot;
+    AIP-&gt;&gt;Sim: &quot;建立 Scenarios 沙盒並模擬三組替代排程&quot;
+    Sim--&gt;&gt;AIP: &quot;回傳各方案交期、成本與違約風險評估&quot;
+    AIP-&gt;&gt;Queue: &quot;提交結構化 Action 提案 (附完整 Data Lineage)&quot;
+    Queue--&gt;&gt;User: &quot;呈現提案證據與風險指標等待審查&quot;
+    User-&gt;&gt;Queue: &quot;核准方案 B 並執行 MFA 簽章確認&quot;
+    Queue-&gt;&gt;Ont: &quot;觸發受控 Action 狀態機與 Event Sourcing 紀錄&quot;
+    Ont-&gt;&gt;ERP: &quot;透過連接器執行安全寫回 (Writeback) 更新工單&quot;
+    ERP--&gt;&gt;Ont: &quot;回傳交易確認碼&quot;
+    Ont--&gt;&gt;App: &quot;更新數位孿生狀態並寫入不可竄改稽核日誌&quot;
+</pre>
+
+<p>這套控制流徹底杜絕了「LLM 擅自修改生產資料庫」或「越權讀取高機密欄位」的系統性風險：AI 永遠只負責在沙盒內算圖與提案，權限驗證永遠在伺服端本體論層強制執行，而狀態寫回則永遠受制於簽核佇列與事件溯源日誌。</p>
+<hr />
+<h2 id="s-e5c2edef">四、導入前置條件、成本級距與失敗模式護欄</h2>
+<p>採取 Clean-Room 潔淨室原則在台灣自建或選型上述五層架構時，工程團隊必須保持高度清醒，避免盲目追求「全功能一次到位」而陷入專案泥淖。</p>
+<ol>
+<li><strong>架構前提條件</strong>：組織必須先完成基礎身分認證統一（例如導入支援 OIDC / SAML 的集中式身分識別服務）與明確的資料權責盤點（誰是特定欄位的資料擁有者 Data Owner）。若連最基本的資料主鍵（Primary Key）定義都無法跨部門達成共識，再昂貴的本體論引擎也只會產出混亂的假關聯。</li>
+<li><strong>成本與資源級距評估</strong>：
+   * 原廠商業授權（Foundry + AIP + Apollo）對大型跨國企業動輒每年數百萬美元起跳，並非台灣一般中小企業所能負擔；相對地，以開源技術棧重構（詳見第五篇與附錄 B）雖可省去高昂授權費，但仍需考量前期系統整合與資料工程人力成本（約 3 至 6 人跨職能核心小組建置基礎底座）及地端 GPU 算力投資。
+   * 導入 <strong>k-LLM 混合路由</strong>可顯著控管推論成本：將 80% 的結構化萃取與常規摘要路由至輕量級地端模型（如 8B–32B 參數規模的 TAIDE 衍生模型），僅將複雜多步驟邏輯推演交由高階模型處理。</li>
+<li><strong>常見失敗模式與防呆護欄</strong>：
+   * <strong>失敗模式一：沒有 Branching 護欄的管線雪崩</strong>。若未強制資料轉換遵循分支測試與自動化資料契約（Data Contract）斷言，上游 ERP 變更一個欄位格式就會讓下游 AI 代理集體產出錯誤提案。防呆護欄：強制設定資料品質斷言閘門，未通過驗證之批次快照自動阻斷進入本體論層。
+   * <strong>失敗模式二：忽視軟體供應鏈安全（SBOM）</strong>。為追求開發速度而任意引入未經審查的開源套件或 LLM 插件，將直接違反台灣 2025 年修正之《資通安全管理法》與金融零信任規範。防呆護欄：在 CI/CD 與等價 Apollo 策略閘門中強制執行自動化 SBOM 生成、容器映像檔數位簽章與高危漏洞阻斷。
+   * <strong>失敗模式三：過度自動化導致「橡皮圖章效應」</strong>。若 HITL 簽核佇列每日湧入數百條低價值建議，人類主管終將陷入疲勞而盲目點擊核准，使《人工智慧基本法》要求的人類自主原則形同虛設。防呆護欄：採取風險分級門檻，低風險例行作業可經規則預檢自動放行並事後抽檢，高風險或異常邊界提案方進入顯著標示關鍵證據差異的 HITL 審批佇列。</li>
+</ol>
+<hr />
+<h2 id="s-7a21c5aa">本篇科學驗證與參考依據</h2>
+<ol>
+<li><strong>原著案例來源</strong>：
+   - J. Hayden Elsen, <em>Inside Palantir</em> (2025), Ch. 4（Gotham、Foundry、Apollo、AIP 與 Warp Speed 平台角色及晶圓廠案例）。
+   - Michael Steinberger, <em>The Philosopher in the Valley</em> (2025), Ch. 1（Vantage 整合實務）、Ch. 5（Foundry 誕生與 Airbus Skywise）、Ch. 11（AIP 開發與多模型轉向）。</li>
+<li><strong>2025–2026 公開事實與法規來源</strong>：
+   - Palantir 官方公開技術架構文件（Tri-Platform Interlock、Foundry Branching、Apollo Policy Gates / Rubix / FedStart、AIP k-LLM / Ontology Tools / Scenarios / Evals、OSDK Developer Console 支援 TypeScript/Python/Java/OpenAPI）。
+   - 中華民國《資通安全管理法》2025 年 9 月修正案與數位發展部零信任架構／SBOM 供應鏈安全要求；《人工智慧基本法》（2026 年 1 月施行）人類自主與透明可解釋原則；國科會 TAIDE 繁體中文主權模型。</li>
+<li><strong>資訊科學與開源標準依據</strong>：
+   - Lakehouse 交易一致性與分支模型（對照 Apache Iceberg ACID Snapshot / Nessie Git-like Data Branching 原理）。
+   - 屬性基礎存取控制（NIST SP 800-162 ABAC）與雲原生微隔離架構（Kubernetes NetworkPolicy / mTLS / OPA Policy Gates）。
+   - 軟體物料清單標準（SPDX / CycloneDX SBOM）與容器供應鏈簽章（Sigstore / SLSA）。</li>
+</ol></article>
+</main>
+<footer class="bf">《打造台灣版 Palantir》書稿 · 潔淨室公開資料整理 · 進度只存在這台裝置</footer>
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+<script type="module">
+import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs";
+mermaid.initialize({ startOnLoad: true, theme: "dark", securityLevel: "strict" });
+</script>
+<script src="book.js"></script>
+</body></html>

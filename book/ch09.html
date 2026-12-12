@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>從硬體平台中心戰到軟體定義作戰的戰場啟示｜台灣版 Palantir 自學地圖</title>
+<link rel="stylesheet" href="book.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+</head><body data-slug="ch09" data-kind="read">
+<header class="bh"><a class="back" href="../index.html#/track/mil">← 回到軍隊指揮決策篇</a><span class="bt">Ch09</span></header>
+<main class="doc">
+<aside class="toc"><div class="toch">本篇段落</div><ol><li><a href="#s-5a3b96f7">一、數十億美元的警鐘：DCGS-A 的戰場失靈與 Gotham 的草根突圍</a></li><li><a href="#s-b220c544">二、2016 年聯邦法庭判決：商業現貨優先條款引爆的採購典範轉移</a></li><li><a href="#s-62cf32a5">三、烏克蘭實戰驗證：從 Project Maven 到 MetaConstellation 的 OODA 壓縮</a></li><li><a href="#s-5bbbf25c">四、2025–2026 美軍與北約最新進展：對台海防衛的戰略對照</a></li><li><a href="#s-8ae85a6e">五、本篇科學驗證與參考依據</a></li></ol><button id="markRead" class="primary">標記讀完 +20 XP</button></aside>
+<article><h1 id="s-ddd6cade">Ch09：從硬體平台中心戰到軟體定義作戰的戰場啟示</h1>
+<blockquote>
+<p><strong>導讀提要</strong></p>
+<p>當代防禦作戰的勝負重心，正經歷劇烈的典範轉移：戰場主動權不再僅取決於飛彈射程、戰機匿蹤係數或艦艇排水量，而在於誰能以最低延遲與最高可信度，將太空、空中、海上與地面的異質訊號，編織成可計算的共同作戰圖像（COP）。本篇從 Palantir 挑戰美國陸軍傳統系統 DCGS-A 並於 2016 年勝訴的歷史轉折出發，剖析烏克蘭實戰如何透過商業衛星排程與多源融合壓縮 OODA Loop；並對照 2025–2026 年美軍與北約在 Maven Smart System (MSS)、TITAN 與 NGC2 / CJADC2 的最新進展，為台灣不對稱防衛建立戰略座標。</p>
+</blockquote>
+<hr />
+<h2 id="s-5a3b96f7">一、數十億美元的警鐘：DCGS-A 的戰場失靈與 Gotham 的草根突圍</h2>
+<p>1993 年冷戰落幕後，美國國防預算銳減。副國防部長 William Perry 召開被稱為「最後的晚餐（The Last Supper）」的聚會，促成約五十家航太與國防承包商併購整併為五大巨頭。這批巨頭承襲冷戰「硬體平台中心戰」與封閉客製採購文化，卻在二十一世紀的動態戰場顯露結構性鈍化。</p>
+<p>這場衝突在美國陸軍「分散式通用地面系統（DCGS-A，官兵暱稱 D-sigs）」上爆發得最為慘烈。2007 年起，由 Lockheed Martin、Raytheon 與 Northrop Grumman 開發、耗資數十億美元的 DCGS-A 配發至阿富汗與伊拉克，底層分析軟體竟然沿用 IBM 收購的 Analyst's Notebook。在前線哨所，它迅速淪為官兵噩夢：</p>
+<ol>
+<li><strong>介面割裂與實體解析失效</strong>：分析師須在視窗間頻繁切換，嫌犯姓氏拼寫差一字便無法關聯其他情資。</li>
+<li><strong>脆弱的連線假設</strong>：前哨站極少具備機密寬頻，本地端紀錄無法離線同步，部隊交接便流失殆盡，連上網路時還頻繁當機。</li>
+<li><strong>資安破口誘因</strong>：陸軍情資人員 Bradley Manning 在 2013 年軍事審判中證述，因戰地系統極度不穩，官兵被迫將手邊資料大量離線備份，間接導致逾七十萬份文件外洩給 WikiLeaks。</li>
+</ol>
+<p>當傳統系統無力協助對抗路邊炸彈（IED）時，伊拉克的第 902 軍事情報群於 2007 年率先導入 <strong>Gotham</strong>，將過去數日的交叉比對壓縮至數小時內完成，指揮官形容它「與步槍同樣不可或缺」。</p>
+<p>將矽谷軟體改造成野戰武器的關鍵推手，是 2008 年加入 Palantir、曾獲三枚銅星勳章的前陸軍遊騎兵 <strong>Doug Philippone</strong>。這位西點軍校畢業生一眼看穿團隊盲點：工程師套用 CIA 讀電報的靜態流程，卻忽略野戰本質——「在軍事作戰中，一切都從地圖開始，也在地圖上結束。」他頂住工程部門抗拒，堅持將<strong>互動地圖</strong>置於 Gotham 核心。</p>
+<p>隨後 <strong>Bob McGrew</strong> 帶隊研發 <strong>Nexus Peering</strong>，使前線在斷網或極低頻寬下仍能獨立標註情資，待連線短暫恢復便自動完成跨伺服器資料調和（Data Harmonization）。同時，內部稱為「Deltas」的前線部署工程師（FDEs，包含後來共同創辦 Anduril 的 <strong>Matt Grimm</strong>）帶著裝滿伺服器與筆電的貨櫃穿梭前哨，坐在情資官身旁即時編寫轉換腳本。</p>
+<p>戰果隨即在基層擴散：第 5 史崔克旅上校 <strong>Harry Tunnell</strong> 於 2009 年演訓現場見證兩名二十出頭歲的 Palantir 工程師輕易擊敗使用 DCGS-A 的分析師；2011 年駐阿富汗部隊面臨連環 IED 襲擊時，Palantir 工程師在兩小時內解出炸彈網路；海軍陸戰隊 2/7 營指揮官 <strong>Peter Dixon</strong> 調任五角大廈後更力推約三十個陸戰隊單位採用 Gotham，感嘆過去靠拼湊 Word 與 PowerPoint 交接，讓弟兄在敲開院門前不知迎面是槍火還是熱茶，「一直用鮮血重複繳學費」。然而，即便中央司令部司令 <strong>James Mattis</strong> 支持，2010 至 2014 年間前線（含當時在 McChrystal 幕僚群的 Michael Flynn）提交近三十份緊急採用請求仍遭五角大廈駁回；2012 年百名官兵調查中有九十六人正面評價 Gotham 的報告更遭抽換。這場僵局終究只能訴諸司法。</p>
+<hr />
+<h2 id="s-b220c544">二、2016 年聯邦法庭判決：商業現貨優先條款引爆的採購典範轉移</h2>
+<p>2015 年 12 月，連美國陸軍自身也難以否認初代 DCGS-A 的失敗，宣布啟動第二階段「DCGS-A Increment 2」招標。然而，招標文件卻設下致命門檻：陸軍只接受承包商「從頭打造」客製化系統的提案，實質封殺了包括 Palantir Gotham 在內的所有商業現貨（Commercial Off-The-Shelf, COTS）軟體。諷刺的是，四個月後（2016 年 4 月），時任美軍參謀首長聯席會議主席 <strong>Mark Milley</strong> 上將在參議院軍事委員會作證時公開承認，DCGS-A 在旅級以上的後方指揮部固然運作尚可，但在前線戰術層級卻「操作困難、反應遲緩，且極難跨戰區切換」。然而，儘管國會山莊有前陸戰隊員眾議員 Duncan Hunter 與參議員 John McCain 多次砲轟五角大廈官僚僵化，美國政府問責署（GAO）仍在初步審查中認定聯邦機構對是否採用商業方案擁有廣泛裁量權，駁回了 Palantir 的行政異議。</p>
+<p>退無可退的 Alex Karp 在 2016 年 6 月底做了一個在當時矽谷極為罕見的決定：直接把最大潛在客戶美國陸軍告上<strong>美國聯邦索賠法院（U.S. Court of Federal Claims）</strong>。這項決策並非毫無前例——兩年前，同樣由 Peter Thiel 支持的 SpaceX 曾聘請 Boies Schiller Flexner LLP 律師事務所控告美國空軍將衛星發射合約無競標獨厚 Boeing 與 Lockheed Martin 合資的聯合發射聯盟（ULA），最終迫使空軍開放競標。Palantir 委任同一家律師事務所，直接援引美國國會於 1994 年通過的《聯邦採購精簡法》（Federal Acquisition Streamlining Act, <strong>FASA</strong>）第 2377 條「商業現貨優先條款（Preference for Commercial Items）」，指控陸軍不當排除已於實戰驗證的商業軟體，只為掩飾既有失敗並保護傳統國防承包商利益。</p>
+<p><strong>2016 年 10 月 31 日</strong>，主審法官 <strong>Marian Blank Horn</strong> 做出改變美國國防科技史的判決。她在判詞中嚴厲指正美國陸軍的招標規範「<strong>恣意且任性（arbitrarily and capriciously）</strong>」，明確違反 FASA 第 2377 條要求政府機構優先考量商業可用產品的法定義務，隨即核發<strong>永久禁制令</strong>，裁定陸軍未完成商業現貨方案評估前不得授出 Increment 2 合約。</p>
+<p>這紙判決的影響力遠超過單一軟體合約的得失：</p>
+<ul>
+<li><strong>打破「國防特製軟體」的成本神話</strong>：證明由商業市場高頻迭代淬鍊而成的通用軟體架構，在穩定性、易用性與演化速度上可全面勝過封閉招標下的客製化系統。</li>
+<li><strong>催生新一代國防科技生態系（Defense Tech）</strong>：2017 年，曾於阿富汗前線部署 Gotham 的 <strong>Matt Grimm</strong> 與另外兩位前 Palantir 同僚 <strong>Brian Schimpf</strong>、<strong>Trae Stephens</strong>，聯手 Oculus 創辦人 <strong>Palmer Luckey</strong> 創立 <strong>Anduril Industries</strong>。Palantir 訴訟勝訴所打開的「非傳統國防廠商直通五角大廈」通道，使風險投資（創投稱之為「愛國資本」）在 2021 至 2024 年間大舉湧入戰場軟硬體新創，累計投資金額約達 1,300 億美元。</li>
+</ul>
+<p>對台灣而言，DCGS-A 與 2016 年判決是一記振聾發聵的制度警鐘：如果國防軟體採購規格仍預設「必須專屬軍規重寫、禁止採用經過驗證的商業模組與開放標準」，最終只會以納稅人的數十億乃至上百億預算，複製出又一座前線官兵棄之不用的昂貴數位孤島。</p>
+<hr />
+<h2 id="s-62cf32a5">三、烏克蘭實戰驗證：從 Project Maven 到 MetaConstellation 的 OODA 壓縮</h2>
+<p>如果說 2016 年訴訟讓軟體取得了進入五角大廈的合法門票，那麼 2019 年後的 <strong>Project Maven</strong> 與 2022 年起的<strong>俄烏戰爭</strong>，則徹底驗證了現代戰場如何依靠「軟體定義的資料骨幹」在兵力與火力劣勢下創造資訊不對稱優勢。</p>
+<p>2017 年五角大廈啟動 Project Maven，原意是將電腦視覺演算法導入無人機偵照影像辨識，卻因 2018 年 Google 內部員工反彈而面臨中斷危機。2019 年美軍轉而求助 Palantir。當時的技術實況是，Maven 早期的電腦視覺模型表現極差，甚至頻繁將草地上的綿羊誤判為地面武裝人員。Palantir 的工程團隊並未試圖自行重造所有 AI 辨識模型，而是採取極度務實的基礎設施切入策略：先提供高效率的空間圖台 <strong>Gaia</strong>，接著以 <strong>Foundry</strong> 與 <strong>Ontology（本體論）</strong> 建構起 Maven 的作戰作業系統。Palantir 替美軍打造了讓各式第三方 AI 模型得以「安全掛載、人類審查、回饋校準」的底層管線，為演算法成熟爭取了關鍵緩衝時間。</p>
+<p>2022 年 2 月俄羅斯全面入侵烏克蘭後，這套架構瞬間投入高強度現代戰爭考驗：</p>
+<ol>
+<li><strong>從「The Pit」到基輔的分散式支援</strong>：在德國一處名為「The Pit」的秘密作戰中心，美軍第 18 空降軍在 <strong>Christopher Donahue</strong> 中將指揮下，利用 Maven 大規模匯聚商業衛星影像、無人機偵察畫面，以及俄軍指揮官與士兵因軍用加密通訊失靈而違規使用個人手機所洩漏的蜂巢基地台訊號，精準標定俄軍集結與彈藥庫位置並依規定分享給烏軍。</li>
+<li><strong>Karp 親赴基輔與本地化工程協作</strong>：2022 年 5 月出席達沃斯世界經濟論壇（WEF）期間，Alex Karp 收到烏方邀請，隨即與倫敦辦公室負責人 <strong>Louis Mosley</strong> 飛抵波蘭，卸下所有電子設備後搭乘三車編隊經歷十小時夜間車程抵達基輔，與烏克蘭總統 <strong>Volodymyr Zelensky</strong> 會晤。不久後，Palantir 開始免費向烏軍提供軟體（後續戰爭延宕，改由四個歐洲盟國每年共同出資約 5,500 萬美元支應授權費用），並於烏克蘭本地招募大量優秀軟體工程師與前線協作——即便俄軍飛彈數度擊中烏克蘭軍事設施且 Palantir 自身亦遭俄羅斯發動魚叉式網路釣魚攻擊。</li>
+<li><strong>MetaConstellation 與異質情資融合</strong>：烏克蘭在戰場上並未擁有龐大的自有軍用偵照衛星群，卻透過 <strong>MetaConstellation</strong> 等軟體定義排程引擎，即時計算全球數十家商業衛星營運商（包含光學攝影與可穿透雲層及夜間作業的合成孔徑雷達 SAR）的軌道過頂時間窗口、氣象遮蔽率與任務優先權，將零散的民用太空資產自動編排為虛擬連續偵照網。這些遙測影像隨後與前線大量消費級無人機畫面、烏克蘭民間志願者透過通訊軟體回報的公開來源情報（OSINT），一併匯入同一個可計算本體論圖譜中。</li>
+</ol>
+<p>這套軟體定義作戰體系對傳統軍事理論最大的衝擊，在於對美國空軍戰略家 John Boyd 所提出 <strong>OODA Loop（觀察 Observe — 定向 Orient — 決策 Decide — 行動 Act）</strong> 的指數級壓縮。在傳統多軍種指管架構中，影像分析、情報簽核、兵要圖疊加與資源調度往往橫跨數個互不相通的部門與系統，完成一次完整迴圈動輒數日；而在烏克蘭的多源融合環境下，從異常訊號被商業 SAR 衛星或前線無人機捕捉，到語意關聯出威脅目標並由人類指揮官完成授權應處，往往壓縮至<strong>小時甚至分鐘級</strong>。</p>
+<p>更值得台海防衛深思的是，烏軍展現的不僅是戰術層級的防禦精準度，更是「<strong>分散式覺察（Distributed Awareness）</strong>」與<strong>全社會韌性治理</strong>：除了支援戰地防禦與砲兵反制外，烏克蘭政府與經濟部於 2024 年 3 月與 Palantir 簽署備忘錄，將同一套 AI 資料管線用於排除境內龐大的地雷污染區、建立不可竄改的戰爭罪行數位證據庫，甚至協助因戰火流離失所的學童配對安全復學學校。這證明當防禦方處於物理載台劣勢時，一套統一語意、高韌性且可由各級單位靈活存取的軟體平台，正是將民間、盟友與前線分散感測資源轉化為整體抗擊力的核心乘數。</p>
+<hr />
+<h2 id="s-5bbbf25c">四、2025–2026 美軍與北約最新進展：對台海防衛的戰略對照</h2>
+<p>2025 至 2026 年，美軍與北約（NATO）已將戰場驗證的軟體架構定型為長期建軍標準與跨國互通骨幹，為台灣不對稱防衛提供明確的戰略對照：</p>
+<h3 id="s-5ab28d27">1. Maven Smart System (MSS) 升格紀錄計畫與 MSS NATO 跨國互通</h3>
+<p>2026 年 3 月，美國國防部將 <strong>Maven Smart System (MSS)</strong> 移交並升格為<strong>首席數位與人工智慧辦公室（CDAO）</strong>轄下之正式<strong>紀錄計畫（Program of Record）</strong>，累計合約上限突破 10 億至 13 億美元規模，支援數萬名跨軍種與聯軍人員執行 <strong>CJADC2（聯合全域指揮管制）</strong>。同時，北約通訊與資訊局（NCIA）於 2025 年 3 月 25 日簽約採購 <strong>MSS NATO</strong> 部署於盟軍作戰司令部（SHAPE），並陸續介接歐洲本土無人機偵測與兵推模擬工具，波蘭亦於 2026 年下半年簽約部署在地安全版（<em>Saturn</em>）。MSS 在軍規隔離環境內整合前沿 LLM，並將<strong>平民傷害減緩（Civilian Harm Mitigation）</strong>與<strong>交戰規則（ROE）數位檢核</strong>直接寫入工作流。</p>
+<h3 id="s-d20fed5c">2. TITAN 地面機動情資節點：將融合算力前推至輪上</h3>
+<p>為消除對脆弱固定機房的單點依賴，美國陸軍推動 <strong>TITAN（Tactical Intelligence Targeting Access Node）</strong>計畫，於 2024 年選定 Palantir 為主承包商，統籌整合 <strong>Anduril</strong>（主導強固型車載系統與任務方艙）、<strong>L3Harris</strong> 與 <strong>Sierra Nevada Corporation (SNC)</strong>。經印太與歐洲實兵驗證後，陸軍於 2026 年 9 月核定首批約 1.92 億美元初期量產訂單（涵蓋中型戰術卡車 <strong>Advanced</strong> 型與輕型高機動載具 <strong>Basic</strong> 型），直接融合太空 LEO/MEO/GEO 衛星、高空、機載與地面感測器。</p>
+<h3 id="s-943d2b81">3. NGC2 資料網格與 Warp Speed 工業韌性</h3>
+<p>美軍陸軍並將 <strong>NGC2（Next Generation Command and Control）</strong> 列為最高優先指管現代化計畫，選定 <strong>Anduril Lattice</strong>（邊緣層）結合 <strong>Palantir Foundry</strong>（雲端骨幹）構成共同資料層，透過 <strong>Project Convergence–Capstone 6（PC-C6）</strong> 師級對抗驗證以 <strong>OSDK</strong> 快速掛載第三方感測與無人載具；同時 <strong>Warp Speed</strong> 導入波音國防航太等產線打通物料清單與生產瓶頸。</p>
+<h3 id="s-c5f4c4bb">4. 台海防衛的戰略對照：我們究竟缺什麼？</h3>
+<p>將美軍與北約 2025–2026 年的戰略演進對照台海防衛現實，兩者呈現極為清晰的結構鏡像：</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">比較維度</th>
+<th style="text-align: left;">傳統硬體平台中心戰（DCGS-A 舊模式）</th>
+<th style="text-align: left;">軟體定義韌性防衛（MSS / TITAN / NGC2 模式）</th>
+<th style="text-align: left;">對台海防衛的核心啟示</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><strong>系統中心與語意</strong></td>
+<td style="text-align: left;">各軍種煙囪式獨立系統，資料庫欄位互不相通</td>
+<td style="text-align: left;">統一本體論（Ontology）語意資料網格，物件與關聯跨軍種共享</td>
+<td style="text-align: left;">解決台灣陸海空與海巡、民防情資「各自看圖說故事」的斷層</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>感測資源調度</strong></td>
+<td style="text-align: left;">依賴少數昂貴專用軍規載台，易遭飽和攻擊</td>
+<td style="text-align: left;">整合商業衛星、岸際雷達、無人機、AIS 與 OSINT 彈性排程</td>
+<td style="text-align: left;">即使大型固定雷達受損，仍能藉分散式商業遙測與民間感測維持覺察</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>計算與通訊拓撲</strong></td>
+<td style="text-align: left;">高度集中於固定地下指管中心，斷網即半癱瘓</td>
+<td style="text-align: left;">雲端核心＋輪式／艦載機動節點＋邊緣自治微節點（DDIL）</td>
+<td style="text-align: left;">確保第一擊後、海纜受損與電磁干擾下，各作戰區仍可獨立運轉</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>演算法與第三方掛載</strong></td>
+<td style="text-align: left;">單一承包商封閉鎖死，升級動輒耗時數年</td>
+<td style="text-align: left;">開放 OSDK／標準介面，第三方視覺與無人載具隨時熱插拔</td>
+<td style="text-align: left;">讓台灣中科院與民間新創無人機、AI 團隊能力快速納入聯合作戰</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>法理與倫理護欄</strong></td>
+<td style="text-align: left;">仰賴人員事後翻閱紙本交戰規則</td>
+<td style="text-align: left;">將平民保護圖層、ROE 檢核與強制簽核寫入資料模型與系統閘道</td>
+<td style="text-align: left;">在人口稠密的台灣城鎮防衛中，兼顧防禦效能與國際人道法正當性</td>
+</tr>
+</tbody>
+</table>
+<p>為了具體呈現「軟體定義作戰」如何重塑台海防禦方的 OODA 迴圈，以下流程圖對比了現代多域分散式感測到人類授權防禦的完整資訊流轉路徑：</p>
+<pre class="mermaid">flowchart LR
+    subgraph S[&quot;1. 多域分散式感測 (Observe)&quot;]
+        S1[&quot;商業遙測衛星 (SAR/光電)&quot;]
+        S2[&quot;岸際雷達與海巡 AIS&quot;]
+        S3[&quot;戰術無人載具與海空訊號&quot;]
+        S4[&quot;OSINT 與民防回報訊號&quot;]
+    end
+
+    subgraph O[&quot;2. 語意本體論融合與定向 (Orient)&quot;]
+        O1[&quot;跨安全域單向匯入閘道&quot;]
+        O2[&quot;JDL 多源融合與信心量化&quot;]
+        O3[&quot;統一作戰本體論 (COP 共同圖像)&quot;]
+    end
+
+    subgraph D[&quot;3. 輔助模擬與人類實質控制 (Decide)&quot;]
+        D1[&quot;COA 方案推演與後勤限制檢核&quot;]
+        D2[&quot;ROE 交戰規則與平民保護閘道&quot;]
+        D3[&quot;雙人電子簽核與責任歸屬拍板&quot;]
+    end
+
+    subgraph A[&quot;4. 分散式防禦應處與回饋 (Act)&quot;]
+        A1[&quot;機動防禦單位任務分派&quot;]
+        A2[&quot;後備維修與醫護調度執行&quot;]
+        A3[&quot;衛星與無人機補盲重訪排程&quot;]
+    end
+
+    S1 --&gt; O1
+    S4 --&gt; O1
+    S2 --&gt; O2
+    S3 --&gt; O2
+    O1 --&gt; O2
+    O2 --&gt; O3
+    O3 --&gt; D1
+    D1 --&gt; D2
+    D2 --&gt; D3
+    D3 --&gt; A1
+    D3 --&gt; A2
+    A1 --&gt; A3
+    A3 -.-&gt;|&quot;動態感測器調度回饋&quot;| S1
+</pre>
+
+<p>這張架構圖揭示了未來台海防衛真正的勝負關鍵：台灣不需要、也不可能去買下超越對手數倍的傳統大型艦機載台；但我們完全有能力透過自主可控的軟體定義指管骨幹，將現有的防空、制海、岸置、無人載具、海巡與民間遙測資源「接在同一顆大腦上」，在電磁干擾與通訊降級的嚴酷環境中，以更短的 OODA 決策週期與更高的生存韌性，迫使任何侵略行動付出難以承受的戰略代價。</p>
+<hr />
+<h2 id="s-8ae85a6e">五、本篇科學驗證與參考依據</h2>
+<ol>
+<li>
+<p><strong>原著案例來源</strong>
+   - Michael Steinberger, <em>The Philosopher in the Valley: Alex Karp, Palantir, and the Rise of the Surveillance State</em> (Avid Reader Press / Simon &amp; Schuster, 2025-11-04)，特別是 <strong>Chapter Six: The War Against the Army</strong>（詳載 Doug Philippone 引入地圖介面、Bob McGrew 開發 Nexus Peering、902nd MI Group 與 Harry Tunnell 第 5 史崔克旅、Peter Dixon 陸戰隊 2/7 營、DCGS-A 與 Bradley Manning 證詞、GAO 申訴與 2016 年 10 月 31 日 Marian Blank Horn 法官裁決）及 <strong>Chapter Nine: The Batshit-Crazy CEO</strong>（詳載 2019 年起接手 Project Maven、Gaia 圖台與 Foundry 扮演之作戰系統角色、美軍第 18 空降軍於德國「The Pit」作業、2022 年 5 月 Alex Karp 與 Louis Mosley 赴基輔會晤 Zelensky、烏克蘭戰場壓縮擊殺鏈與人道掃雷／復學應用）。
+   - J. Hayden Elsen, <em>Inside Palantir: How a Secretive Tech Titan is Shaping the Future of AI, Warfare, and Global Data</em> (2025-06-22)，<strong>Chapter 5</strong> 與 <strong>Chapter 10</strong>（提供美國情報機構早期部署、烏克蘭數位前線與 2024 年 3 月烏克蘭經濟部掃雷備忘錄脈絡；書中早期商業數據已依 2025–2026 實況校準）。</p>
+</li>
+<li>
+<p><strong>2025–2026 公開事實與法規來源</strong>
+   - 美國《聯邦採購精簡法》（Federal Acquisition Streamlining Act of 1994, <strong>FASA</strong>）第 2377 條商業現貨優先條款與美國聯邦索賠法院 <em>Palantir USG, Inc. v. United States</em>（2016）判例。
+   - 北約通訊與資訊局（NCIA）2025 年 3 月 25 日採購 <strong>Maven Smart System NATO (MSS NATO)</strong> 公告，以及 2025–2026 年波蘭（<em>Saturn</em>）等盟國與歐洲第三方無人機／兵推生態系整合動態。
+   - 美國國防部 2026 年 3 月將 <strong>Maven Smart System</strong> 轉型為 <strong>CDAO</strong> 正式紀錄計畫（Program of Record）之治理調整；美國陸軍 <strong>TITAN</strong> 計畫（Palantir 為主承包商，協同 Anduril、L3Harris、SNC）於 2026 年 9 月邁入初期量產交付；美國陸軍 <strong>NGC2</strong> 通用資料層架構與 <strong>PC-C6</strong>（Project Convergence–Capstone 6）演習驗證，以及 <strong>Warp Speed</strong> 於美國國防工業產線之導入。</p>
+</li>
+<li>
+<p><strong>資訊科學與軍事理論標準依據</strong>
+   - John Boyd（1987 / 1995）, <em>A Discourse on Winning and Losing</em>：<strong>OODA Loop</strong>（Observe–Orient–Decide–Act）決策週期與資訊時間差優勢理論。
+   - 聯邦採購與模組化開放系統架構（<strong>MOSA</strong>, Modular Open Systems Approach）及強型別語意 API（對應 OSDK 設計模式）之軟體工程解耦原則。</p>
+</li>
+</ol></article>
+</main>
+<footer class="bf">《打造台灣版 Palantir》書稿 · 潔淨室公開資料整理 · 進度只存在這台裝置</footer>
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+<script type="module">
+import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs";
+mermaid.initialize({ startOnLoad: true, theme: "dark", securityLevel: "strict" });
+</script>
+<script src="book.js"></script>
+</body></html>

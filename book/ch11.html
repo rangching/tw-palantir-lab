@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI 輔助後勤、作戰模擬與不可逾越的倫理與採購護欄｜台灣版 Palantir 自學地圖</title>
+<link rel="stylesheet" href="book.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+</head><body data-slug="ch11" data-kind="read">
+<header class="bh"><a class="back" href="../index.html#/track/mil">← 回到軍隊指揮決策篇</a><span class="bt">Ch11</span></header>
+<main class="doc">
+<aside class="toc"><div class="toch">本篇段落</div><ol><li><a href="#s-d4b40ea0">一、從靜態簡報到可計算模型：COA 兵推與戰場智慧後勤</a></li><li><a href="#s-65444a68">二、不可逾越的軍事倫理與工程強制護欄</a></li><li><a href="#s-2568378f">三、台灣國防採購與「國防創新處（DIO）」改革建言</a></li><li><a href="#s-23cbacfa">四、本篇科學驗證與參考依據</a></li></ol><button id="markRead" class="primary">標記讀完 +20 XP</button></aside>
+<article><h1 id="s-39906c74">Ch11：AI 輔助後勤、作戰模擬與不可逾越的倫理與採購護欄</h1>
+<blockquote>
+<p><strong>導讀提要</strong></p>
+<p>指揮管制的終極考驗，不僅在於「看見敵人在哪裡」，更在於「精算自己還有多少資源能撐多久，以及如何在嚴酷法理與倫理底線內做出正確決斷」。本篇上半部剖析如何運用本體論 <strong>Scenarios（情境分支模擬）</strong> 將傳統靜態簡報式指參作業，升級為涵蓋路網改道、彈油耗損預測、野戰醫療後送與跨軍種維修料件調撥的動態可計算模型；中半部則劃出不可逾越的紅線——將國際人道法（IHL）、美軍 DoD Directive 3000.09「人類實質控制」與台灣《人工智慧基本法》轉化為雙人簽核、ROE 地理圍欄與不可竄改決策血緣等硬編碼工程護欄；最後直面台灣「國防創新處（DIO）」於 2026 年底預算審查面臨的「防範成為廠商測試場」爭議，提出軟體獨立計價、OSDK 開放標準、分階段 TRL 驗證與沙盒實戰驗收的改革路線。</p>
+</blockquote>
+<hr />
+<h2 id="s-d4b40ea0">一、從靜態簡報到可計算模型：COA 兵推與戰場智慧後勤</h2>
+<p>Ch09曾引述美國海軍陸戰隊 2/7 營指揮官 Peter Dixon 在阿富汗戰場的痛切記憶：部隊交接全靠拼湊 Word 與 PowerPoint 簡報，前線戰士往往得用鮮血去重學前人已經歷過的教訓。時至今日，許多傳統指揮部的作戰方案（Course of Action, COA）擬定與後勤參謀作業，依然困在大量的靜態簡報與各自獨立的 Excel 試算表之間——當敵軍一發飛彈炸斷關鍵橋樑、或某座彈藥庫突遭癱瘓時，整份耗費數小時製作的簡報瞬間作廢，參謀群卻無法在五分鐘內重新精算全盤連鎖效應。</p>
+<p>要打破這種脆弱性，必須把Ch10建立的「共同作戰本體論」與 <strong>Scenarios（情境分支反事實沙盒）</strong> 結合。在軟體架構上，Scenarios 並非將資料複製一份再手動修改，而是利用本體論的分支版本控制（類似程式碼 Git Branching 或 Apache Iceberg 快照分支），在完全不汙染「主幹真實作戰狀態（Production Ground Truth）」的前提下，於記憶體中虛擬覆寫關鍵物件屬性（例如將 <code>Bridge_A.status</code> 設為 <code>DESTROYED</code>，或將 <code>FuelDepot_B.stock</code> 扣減 60%），瞬間啟動多維度<strong>可計算推演（What-if Counterfactual Simulation）</strong>：</p>
+<ol>
+<li><strong>路網與橋樑毀損動態改道模擬</strong>：
+   本體論將台灣交通部的橋樑耐重噸數、道路寬度、隧道淨高、工兵機動架橋設備位置與即時戰損回報連結為一體。一旦某條主要縱貫幹道或重要跨河橋樑遭破壞，COA 模擬器立即重算重型裝甲車隊與飛彈發射車的可行替代路線，自動剔除承載力不足的鄉間便橋，並將工兵搶修時間納入車隊抵達時間窗（ETA）估計，防止部隊在未知前方斷橋下開進死胡同。</li>
+<li><strong>彈藥與油料（Class III / Class V）耗損預測與主動補保</strong>：
+   傳統後勤往往在部隊喊出「斷油斷彈」時才被動派車支援，為時已晚。透過將作戰單位的編制武器類型、接戰頻率與機動距離輸入時間序列消耗模型，系統能提早數小時至數天預測各防禦陣地觸發安全存量紅線的精確時刻，並結合夜間隱蔽機動窗口與分散式民間油罐／貨運能量（全社會防衛韌性資源池），在耗盡前主動產出最佳化補保調度方案供後勤指揮官審核。</li>
+<li><strong>野戰醫療後送（MEDEVAC）排程與醫院數位孿生</strong>：
+   在戰時高傷亡情境下，傷患往往因「最近的醫院其實已滿床、停電或手術室額滿」而在轉診途中失去黃金救援時間。直接借鏡 2020 年英國國民保健署（<strong>NHS</strong>）整合兩百餘家醫院病床與呼吸器調度的「單一事實來源」，以及美國衛生及公共服務部 <strong>Tiberius</strong> 追蹤每批物資流向的聯邦平台架構，台灣戰場醫療本體論將野戰救護車／救援直升機的剩餘運能、路網通行安全評分、衛福部責任醫院的即時創傷手術室空檔、ICU 床位與各血型血庫存量匯聚成即時最佳化求解器。系統根據傷患檢傷分類優先級與預估運輸時間，自動配對「總體存活率最高且不致塞爆單一醫院」的後送終點。</li>
+<li><strong>多軍種後備動員與維修料件調撥數位孿生</strong>：
+   借鏡空中巴士 <strong>Skywise</strong> 跨四國八廠追蹤五百萬個 A350 零組件物料清單（BOM）的供應鏈經驗，以及 2025–2026 年美軍國防工業導入 <strong>Warp Speed</strong> 排解製造瓶頸的實戰邏輯，台灣可將陸海空三軍、聯勤保修廠與民間合格機電協力廠的零組件庫存、裝備平均故障間隔時間（MTBF）與後備動員專長名冊納入統一數位孿生模型。當系統偵測到某批機動雷達的散熱模組故障率異常攀升，即可提前從非急迫庫房調撥備品，避免「甲基地料件生灰塵，乙陣地卻因缺單一零件而戰力歸零」的資源錯置。</li>
+</ol>
+<hr />
+<h2 id="s-65444a68">二、不可逾越的軍事倫理與工程強制護欄</h2>
+<p>當作戰情報融合與資源最佳化走向高度自動化時，一個最嚴峻的文明拷問隨之浮現：<strong>AI 可以算得比人類快上千倍，但我們是否應該讓演算法自行決定摧毀目標？</strong> 本書給出毫無模糊空間的否定答案——任何涉及軍事武力的資訊系統，必須將<strong>倫理與法理約束直接焊接為不可繞過的系統底層程式碼（Hard-Coded Guardrails）</strong>，而非寫在紙本手冊裡供人參考的道德口號。</p>
+<h3 id="s-b60e20bb">1. 三大法理與政策準則對齊</h3>
+<p>台灣自主軍事指管與輔助決策架構必須同時滿足三層國際與國內法理框架：
+- <strong>國際人道法（International Humanitarian Law, IHL）雙核心原則</strong>：依據《日內瓦公約第一附加議定書》，任何防衛軍事行動皆受<strong>區別原則（Distinction）</strong>——必須在任何時刻嚴格區分戰鬥員／軍事目標與平民／民用設施——以及<strong>比例原則（Proportionality）</strong>——預期可能造成的平民生命或民用物體附帶損害，絕對不得相對於預期獲得的具體且直接軍事利益而顯得過度失衡——之絕對拘束。
+- <strong>美國國防部第 3000.09 號指令（DoD Directive 3000.09）</strong>：這份於 2023 年修訂、規範武器系統自主性的關鍵準則明確要求，系統設計與作戰運用必須確保「<strong>人類實質控制（Meaningful Human Control）</strong>」與對武力使用行使「<strong>適當層級的人類判斷（Appropriate Levels of Human Judgment）</strong>」。正如Ch09所述，Palantir 在 Project Maven 爭議期間亦多次重申其平台定位為資料管理與 AI 輔助工具，最終接戰決定永遠保留在人類操作員與指揮官手中。
+- <strong>台灣《人工智慧基本法》</strong>：我國於 2025 年 12 月 23 日立法院三讀通過、2026 年 1 月 14 日公布並自 1 月 16 日起施行之《人工智慧基本法》，已將「<strong>人類自主</strong>」、「<strong>隱私保護與資料治理</strong>」、「<strong>資安與安全</strong>」、「<strong>透明與可解釋</strong>」、「<strong>公平與不歧視</strong>」與「<strong>問責</strong>」列為國家級法定原則。國防體系在後續兩年調適期內建構 AI 輔助系統時，必須將「人類最終決定權」與「全週期可問責性」落實於軟體架構之中。</p>
+<h3 id="s-77781035">2. 四項工程強制實作（絕非可關閉選項）</h3>
+<p>為了確保倫理原則不會在戰時高壓下被「一鍵關閉」，台灣自主指管平台必須內建四項寫死於核心引擎的強制工程護欄：</p>
+<ol>
+<li><strong>比照 MSS 的平民傷害減緩與交戰規則（ROE）數位檢核表</strong>：
+   效法 2025–2026 年美軍與北約 <strong>Maven Smart System (MSS)</strong> 的工程標準，作戰本體論內建由法務官與情資官共同維護、權限獨立於一般作戰人員之外的<strong>受保護民用物件圖層與地理圍欄（Geofencing）</strong>——涵蓋醫院、學校、宗教文化場所、核電與水庫大壩、民間避難收容所。當任何 COA 評估涉及武器警戒半徑或火力協調建議時，策略引擎（如 OPA, Open Policy Agent）自動比對受保護物件距離並產出「平民傷害風險估計值」與 <strong>ROE 強制檢核表</strong>；若觸及禁區，系統介面將自動鎖定執行按鈕，必須提升至更高階指揮權限與法務複核方可處理。</li>
+<li><strong>雙人電子簽核機制（Two-Person Integrity / Dual-Key Control）</strong>：
+   任何涉及實質兵力調動或高風險應處狀態變更的本體論 <code>Action</code>，在密碼學與 API 權限模型上強制要求<strong>雙重非對稱金鑰簽章</strong>（例如：情資官以硬體金鑰簽署「目標身分確認與不確定性已審閱」，加上作戰指揮官以獨立硬體金鑰簽署「符合當前 ROE 與比例原則授權」）。AI 模型或單一自動化腳本在架構層面根本不具備發起或代簽該項 <code>Action</code> 的權限令牌（Token），從技術根源上徹底物理封殺任何<strong>全自主殺傷迴路（Autonomous Kill Loop）</strong>。</li>
+<li><strong>反制「自動化偏見（Automation Bias）」的認知防呆介面</strong>：
+   人因工程與軍事心理學研究反覆證明，處於極度疲勞與時間緊迫下的操作員，極易產生「自動化偏見」——無條件信任螢幕上看起來最權威的 AI 推薦選項，進而放棄獨立驗證。因此，人機介面強制禁止只呈現「單一最佳答案」或簡單的紅綠燈號：介面必須並列展示Ch10計算出的 <strong>Dempster-Shafer 信心區間與衝突係數 $K$</strong>、<strong>至少一組反證假設（Counter-Hypothesis）</strong>，以及<strong>強制冷靜檢核點</strong>（要求操作員勾選關鍵證據來源並輸入簡短判斷依據後始得解鎖簽核）。</li>
+<li><strong>不可竄改決策血緣稽核（Immutable Decision Lineage）</strong>：
+   承襲 Palantir 早期 PCL（Privacy and Civil Liberties）工程團隊將隱私與問責嵌入程式碼的哲學，每一筆重要指揮決策皆同步寫入基於 <strong>Merkle Tree 雜湊鏈結的唯讀（Append-only）稽核日誌</strong>。紀錄內容精確固化六大要素：<strong>是誰（操作員與核准長官身分）、何時（HLC 與基準時戳）、依據什麼（當時本體論快照的感測器來源清單）、系統不確定性有多高（信心分數與 $K$ 值）、當時跳出了哪些 ROE／平民警告、以及人員選擇採納或覆寫系統建議的理由</strong>。這使得事後檢討與國際法檢視具備無可抵賴的完整證據鏈，防止任何人以「是 AI 自己決定的」作為卸責藉口。</li>
+</ol>
+<pre class="mermaid">flowchart TD
+    A[&quot;JDL 融合結果與 COA 推演建議&quot;] --&gt; B{&quot;自動 ROE 檢核與平民傷害地理圍欄&quot;}
+    B --&gt;|&quot;觸及醫院/學校/禁區&quot;| C[&quot;強制阻斷與高階法務複核標記&quot;]
+    B --&gt;|&quot;通過初步空間與規則檢核&quot;| D[&quot;反自動化偏見呈現介面 (顯示 Bel/Pl 區間, K 值與反證假設)&quot;]
+    C --&gt; D
+    D --&gt; E[&quot;第一簽核閘門: 情資官確認感測證據與信心度 (硬體金鑰)&quot;]
+    E --&gt; F[&quot;第二簽核閘門: 指揮官依 IHL 區別/比例原則授權 (獨立硬體金鑰)&quot;]
+    F --&gt;|&quot;任一簽核拒絕或未通過&quot;| G[&quot;中止行動並退回人工重新評估&quot;]
+    F --&gt;|&quot;雙人電子簽核完成 (Two-Person Integrity)&quot;| H[&quot;寫入不可竄改決策血緣日誌 (Merkle Audit Log)&quot;]
+    H --&gt; I[&quot;核發人類實質控制 (MHC) 防禦執行指令&quot;]
+</pre>
+
+<p><em>圖 11-1：結合國際人道法（IHL）、DoD Directive 3000.09 與人類實質控制的強制決策閘門。</em></p>
+<hr />
+<h2 id="s-2568378f">三、台灣國防採購與「國防創新處（DIO）」改革建言</h2>
+<p>回顧Ch09美國陸軍 DCGS-A 的歷史教訓，我們必須認清一個殘酷的組織現實：<strong>再先進的本體論架構與倫理護欄，若無法穿透僵化的國防採購與建案體系，永遠只能停留在實驗室白皮書裡。</strong> 美國當年是靠著前線官兵的血淚抗議、國會跨黨派施壓，加上 2016 年 Marian Blank Horn 法官依據 FASA 第 2377 條「商業現貨優先條款」寫下歷史判決，才硬生生撬開了傳統軍工封閉採購的高牆。</p>
+<p>台灣近年也正站在類似的歷史十字路口。國防部為加速導入商用新興科技以因應不對稱作戰需求，於 2024 年 2 月成立「國防創新小組」，並於 <strong>2026 年 5 月正式升格更名為隸屬整合評估司的「國防創新處（Defense Innovation Office, DIO）」</strong>，大力推動無人載具、四足機器人、AI 決策輔助與智慧後勤等敏捷專案。</p>
+<p>然而，在 <strong>2026 年底立法院外交及國防委員會審查 116 年度（2027 年）國防預算</strong>時，針對 DIO 規劃與各軍種搭配的多項新興科技原型開發與小批量採購案（合計約 18 案、總金額逾新台幣 11.7 億元），朝野爆發了極具指標性的激烈攻防。部分立委嚴厲質疑相關計畫出現「未試駕先買車」、規格書與法規適用性不明等問題，警告若市面已有成熟產品卻另編高額科研試製預算，恐讓國防部淪為民間廠商的「<strong>免費測試場</strong>」，讓研發失敗的風險與試錯成本全數由納稅人買單；另一方面，國防部與支持創新預算的立委則憂心，若因實驗性裝備規格尚未定型就將預算全面刪凍，將徹底扼殺國防自主研發與產業快速迭代的微弱火苗。</p>
+<p>平心而論，雙方的焦慮各自看見了一半的真相——<strong>沒有嚴格驗證與淘汰機制的「創新」，確實會變成盲目撒幣的測試場；但套用傳統大型硬體建案的「十年規格鎖死思維」，同樣會扼殺軟體定義作戰的生命力。</strong> 借鏡美軍 FASA 商業現貨優先精神、CDAO 紀錄計畫轉型經驗，以及 Palantir 的 Bootcamp 與 OSDK 生態系策略，本文對台灣國防採購與 <strong>DIO</strong> 提出四項具體可執行的制度改革路線：</p>
+<h3 id="s-78fb5d68">1. 建立「軟體獨立計價與脫鉤授權」的會計與採購基準</h3>
+<p>台灣政府與軍方採購長期受限於「看重看得見的硬體載台、輕視看不見的軟體大腦」的結構偏差：軟體往往被綁在載台標案裡當成贈品，或被套用「按工程師人頭乘以工時」的傳統資訊委外公式計價，導致優秀的民間軟體公司無法靠高品質通用平台獲利，只得靠堆砌低階人力或把系統做爛以收取無止境的維護費。主計與國防採購法規應明確導入「<strong>軟體獨立計價</strong>」原則，區分「經過商業/實戰驗證的現貨平台授權（COTS License）」、「針對軍方環境的整合配置服務」與「持續氣隙安全更新（DevSecOps / SBOM 維運）」；同時在合約中強制要求原始碼或可重建環境託管（Escrow）與完整資料主權歸屬國軍，徹底杜絕供應商斷供或坐地起價。</p>
+<h3 id="s-bc38ccd0">2. 強制「開放式標準介面（OSDK 等效規範）」與 MOSA 模組化架構</h3>
+<p>面對立法院對「重複投資、規格混亂」的質疑，最有力的制度解方不是把預算砍掉，而是由 DIO 與整合評估司聯合頒布強制性的<strong>《國防軟體開放語意與介接標準》（即台灣版 Defense OSDK 與 MOSA 模組化開放系統架構規範）</strong>。未來無論是哪一家廠商透過 DIO 獲得無人機、無人船、地面機器人或 AI 影像辨識合約，其系統<strong>不得</strong>自行封閉建立獨立的專有圖台與資料庫，而必須在交付驗收前證明能透過標準化的強型別 API（OpenAPI / gRPC / OSDK 等效規範）與 Zarf 氣隙容器規範，直接熱插拔掛載進入國軍統一的作戰本體論與共同作戰圖像。這不僅能確保 18 個創新專案不會變成 18 座互不相通的數位煙囪，更使後進新創得以站在統一資料骨幹上公平競逐演算法優劣。</p>
+<h3 id="s-a3890d3f">3. 導入「分階段 TRL 驗證里程碑」與明確退場門檻（Kill Criteria）</h3>
+<p>為徹底回應國會「防範軍方成為廠商免費測試場」的合理監督，DIO 應借鏡美國國防部 <strong>OTA（Other Transaction Authority）</strong> 的階梯式授權精神，將所有創新作戰軟體與新興載具專案強制切分為三個附帶「失敗即止損（Kill Criteria）」的剛性階段：
+- <strong>Stage 1（TRL 4–6 概念與介面驗證，約 90 天）</strong>：僅撥付總額 10% 至 15% 之小額驗證經費，廠商須於封閉測試場完成開放介面介接與基礎效能測試；未達預先公告之量化門檻者<strong>立即結案退場</strong>，絕不進入下一階段。
+- <strong>Stage 2（TRL 7–8 實兵部隊與 DDIL 壓力測試，約 6 個月）</strong>：通過初試者進入實兵部隊進行小批量試用，必須在模擬斷網、電磁干擾與極端作戰負荷下運作，並納入前線基層操作官兵的匿名滿意度評分（重現當年美國陸軍百名官兵實測機制，但禁止高層抽換評分結果）。
+- <strong>Stage 3（TRL 9 正式轉入軍種紀錄計畫與擴大量產）</strong>：唯有通過前線實戰壓力測試者，方能取得正式建案與規模化部署合約。這套漏斗機制能讓立法院與納稅人清楚看見「失敗被快速在低成本階段淘汰、成功者獲得快速擴張通道」。</p>
+<h3 id="s-36b13464">4. 設立「7–14 天去識別化沙盒實戰驗收」與軍民前線工程機制</h3>
+<p>最後，廢除動輒耗時半年、厚達數百頁卻與戰場脫節的紙上企劃書評選。國防部與 DIO 應常設「<strong>聯合作戰去識別化資料沙盒（類似 Palantir AIP Bootcamp 機制）</strong>」，以歷年真實漢光演習與台海監偵去識別化歷史資料作為考題，要求所有投標軟體團隊在 7 至 14 天內現場部署、當場串接異質資料並承受紅軍斷網與欺敵訊號攻擊。同時建立通過嚴格安全查核的軍民協作「<strong>前線駐點工程師</strong>」編組，在演訓期間隨同基層指參人員修正語意欄位與介面盲點。唯有讓軟體在真實泥濘與戰術壓力下接受檢驗，台灣才能真正鍛造出屬於自己的不對稱數位神經系統——在危機來臨前就已準備好，且在任何風暴中都不會斷裂。</p>
+<hr />
+<h2 id="s-23cbacfa">四、本篇科學驗證與參考依據</h2>
+<ol>
+<li>
+<p><strong>原著案例來源</strong>
+   - Michael Steinberger, <em>The Philosopher in the Valley: Alex Karp, Palantir, and the Rise of the Surveillance State</em> (2025-11-04)，<strong>Chapter Six</strong>（美國陸軍 96/100 基層實測滿意度與採購制度衝突、Peter Dixon 指揮官論靜態簡報交接痛點）及 <strong>Chapter Nine</strong>（Project Maven 維持人類最終決策權之定位）。
+   - J. Hayden Elsen, <em>Inside Palantir</em> (2025-06-22)，<strong>Chapter 5</strong>（英國 NHS 逾 200 家醫院床位與呼吸器「單一事實來源」整合、美國 HHS Tiberius 醫療物資與疫苗追蹤、以及 Project Maven 中人類分析師保有最終接戰決定之原則）。
+   - <em>Book Bible</em> 彙整之 Airbus <strong>Skywise</strong> 整合四國八廠 500 萬個 A350 零組件供應鏈經驗，以及早期 PCL（Privacy and Civil Liberties）團隊建立不可竄改稽核日誌與 Data Lineage 之工程傳統。</p>
+</li>
+<li>
+<p><strong>2025–2026 公開事實與法規來源</strong>
+   - <strong>台灣《人工智慧基本法》</strong>：2025 年 12 月 23 日立法院三讀通過，2026 年 1 月 14 日總統公布、1 月 16 日正式施行（確立人類自主、隱私保護與資料治理、資安與安全、透明與可解釋、公平與不歧視、問責等七大基本原則）。
+   - <strong>台灣國防部「國防創新處（DIO）」與 116 年度預算審查實況</strong>：2024 年 2 月成立「國防創新小組」，於 2026 年 5 月正式升格更名為「國防創新處（DIO）」（隸屬整合評估司）；2026 年底立法院外交及國防委員會審查 116 年度國防預算時，針對約 18 案、逾新台幣 11.7 億元之新興科技與原型開發預算，就規格驗證標準與防範軍方淪為廠商「免費測試場」等議題進行激烈審議。
+   - <strong>國際軍備與倫理規範</strong>：1977 年《日內瓦公約第一附加議定書》（Protocol Additional I to the Geneva Conventions，規範國際人道法之區別原則與比例原則）；美國國防部 <strong>DoD Directive 3000.09</strong>（<em>Autonomy in Weapon Systems</em>，2023 年修訂基準，確立人類實質控制與適當層級人類判斷原則）；2025–2026 年 <strong>Maven Smart System (MSS)</strong> 內建平民傷害減緩與交戰規則（ROE）數位檢核流程，以及 <strong>Warp Speed</strong> 導入國防工業製造排程實務。</p>
+</li>
+<li>
+<p><strong>資訊科學與開源標準依據</strong>
+   - <strong>可計算模擬與版本化資料</strong>：事件溯源（Event Sourcing）、Apache Iceberg ACID 快照分支與反事實情境模擬（Counterfactual Simulation / Scenarios）架構。
+   - <strong>不可竄改稽核與策略引擎</strong>：Open Policy Agent (<strong>OPA</strong> / Rego) 宣告式策略檢核、Merkle Tree 防竄改附加日誌與硬體安全模組（HSM）雙人密碼學簽章（Two-Person Integrity）。
+   - <strong>人因工程與防呆理論</strong>：Linda J. Skitka, Kathleen L. Mosier &amp; Mark Burdick (1999/2000), <em>Does automation bias decision-making?</em>（自動化偏見認知風險與系統防呆設計原則）。</p>
+</li>
+</ol></article>
+</main>
+<footer class="bf">《打造台灣版 Palantir》書稿 · 潔淨室公開資料整理 · 進度只存在這台裝置</footer>
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+<script type="module">
+import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs";
+mermaid.initialize({ startOnLoad: true, theme: "dark", securityLevel: "strict" });
+</script>
+<script src="book.js"></script>
+</body></html>

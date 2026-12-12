@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>隱私工程與倫理法規治理——從 Palantir 爭議教訓到台灣 2026 法制合規架構｜台灣版 Palantir 自學地圖</title>
+<link rel="stylesheet" href="book.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+</head><body data-slug="ch05" data-kind="read">
+<header class="bh"><a class="back" href="../index.html#/track/common">← 回到共同篇</a><span class="bt">Ch05</span></header>
+<main class="doc">
+<aside class="toc"><div class="toch">本篇段落</div><ol><li><a href="#s-e9bcbc19">一、黑格爾式難題與雙面刃：Palantir 隱私工程的哲學與現實裂縫</a></li><li><a href="#s-24ea05cb">二、原著真實爭議教訓：台灣自主平台的五道警鐘</a></li><li><a href="#s-7e49ff36">三、隱私與民權工程（PCL）的技術化：將倫理編譯為程式碼</a></li><li><a href="#s-b39b2ed7">四、完整對接 2025–2026 台灣最新法制與監管架構</a></li><li><a href="#s-03535151">五、台灣導入自主決策平台的五項治理鐵律</a></li><li><a href="#s-7a21c5aa">本篇科學驗證與參考依據</a></li></ol><button id="markRead" class="primary">標記讀完 +20 XP</button></aside>
+<article><h1 id="s-55b0a8db">Ch05：隱私工程與倫理法規治理——從 Palantir 爭議教訓到台灣 2026 法制合規架構</h1>
+<blockquote>
+<p><strong>導讀提要</strong>
+一套能整合跨部會情資、醫療紀錄、金融交易與空間軌跡的決策作業系統，究竟是守護民主的盾牌，還是催生數位威權的「老大哥」？Palantir 創辦二十餘年來始終在鋼索上行走：它一方面首創業界專責的<strong>隱私與民權工程（Privacy and Civil Liberties, PCL）</strong>團隊；另一方面卻屢次捲入 i2 訴訟、紐奧良預測警務爭議、ICE 移民執法反彈、劍橋分析資料外溢與亞裔招募偏見和解案。本篇透過原著一手史料剖析這些真實教訓，拆解如何以目的限制、密碼學不可竄改稽核日誌與隱私增強技術（PETs）將倫理化為可驗證程式碼；並完整對接台灣 <strong>2025–2026 年最新《人工智慧基本法》、《資通安全管理法》大修、《個人資料保護法》與個人資料保護委員會（PDPC）體制、數位發展部零信任架構與金管會高風險場域強制規範</strong>，建立「技術可控、法制合規、民主課責」的治理典範。</p>
+</blockquote>
+<hr />
+<h2 id="s-e9bcbc19">一、黑格爾式難題與雙面刃：Palantir 隱私工程的哲學與現實裂縫</h2>
+<p>9/11 事件後，美國國防高等研究計劃署（DARPA）由 John Poindexter 主導推出 <strong>Total Information Awareness（TIA）</strong> 計畫，因引發「老大哥」無差別監控疑慮，於 2003 年底遭國會停撥經費。</p>
+<p>Peter Thiel 與 Alex Karp 創立 Palantir 時深刻意識到這道張力。根據《The Philosopher in the Valley》記載，Thiel 曾在白板畫出雙軸座標圖：橫軸兩端是「Dick Cheney（高安全、零隱私）」與「ACLU（高隱私、低安全）」；縱軸是「Low-tech（粗糙集體拖網）」與「High-tech（精準最小侵害）」。他們企圖證明透過高技術工程能在安全與自由間達成 Karp 所謂的「<strong>黑格爾式解方（Hegelian remedy）</strong>」。2010 年，主修哲學與物理、因反感廣告商撕裂社會信任而離開 Google 的 <strong>Courtney Bowman</strong> 加入 Palantir 並領導 <strong>PCL 隱私與民權工程團隊</strong>；早期工程師 <strong>Ari Gesher</strong> 也點破反恐資料治理的本質不是「大海撈針」，而是「<strong>針堆尋針（needle in a stack of needles）</strong>」——無差別監控不僅侵權，更會導致訊雜比崩潰。</p>
+<p>然而，<strong>「把護欄寫進軟體」不等於「客戶不會濫用軟體」</strong>。2009 年起採用 Palantir 的摩根大通（JPMorganChase），由一位前特勤局探員擔任內部系統主管，他竟無視銀行內部規範，將平台當成監控高層與追蹤洩密者的「一人國安局（one-man NSA）」，直到 2018 年經《Bloomberg Businessweek》揭露才引爆醜聞。連 Karp 本人也坦言：「每項科技都具有危險性，包含我們的在內。」台灣建置自主平台時，絕不能依賴廠商道德承諾，而必須從五大歷史爭議中抽取制度與密碼學層級的強制約束。</p>
+<hr />
+<h2 id="s-24ea05cb">二、原著真實爭議教訓：台灣自主平台的五道警鐘</h2>
+<h3 id="s-a4eeb873">1. i2 Analyst's Notebook 訴訟（2010–2016）：智財邊界與開放標準</h3>
+<p>Palantir 早期為突破 CIA 分析師對 i2 Analyst's Notebook 的依賴，遭控於 2006 年透過 SRS Enterprises 取得軟體研究介面與遷移工具，進而引發 2010 年訴訟（及後續 2012–2016 年圍繞圖譜視覺化、時間軸與實體解析的智財競合拉鋸），最終保密和解。<strong>啟示</strong>：台灣介接任何既有政府或軍用圖台，必須嚴格採開放 API 契約與潔淨室（Clean-Room）研發，絕不碰觸專有格式逆向工程。</p>
+<h3 id="s-dd206c14">2. 紐奧良預測警務爭議（2012–2018）：黑箱分數與「種族回饋迴圈」</h3>
+<p>2012 年經政治顧問 James Carville 牽線，Palantir 免費向紐奧良市提供 Gotham，約定「僅限<strong>預防警務（Preventive Policing）</strong>而非<strong>預測警務（Predictive Policing）</strong>」。Courtney Bowman 甚至在郵件中拒絕市府分析師請求協助建立「幫派成員計分卡（gang member scorecard）」，警告不透明分數會以定量假象取代人類課責。</p>
+<p>但合作仍以失敗收場：前 CIA 分析師 <strong>Jeff Asher</strong> 指出，2012–2015 年該市謀殺率下降 25% 主要歸功於反黑幫起訴，基層警探欠缺分析訓練，「簡直像在教祖父用複雜軟體」；2018 年《The Verge》揭露計畫欠缺議會與公眾透明知情後，市府數日內火速終止合約。對照洛杉磯警局（LAPD）LASER 計畫被 Stop LAPD Spying Coalition 批為「<strong>種族偏見回饋迴圈（racist feedback loop）</strong>」，以及學者 Sarah Brayne 揭露逾千名警員可利用 ALPR 車牌辨識與水電帳單任意拖網（fishing expedition），此案證明<strong>欠缺公眾透明與未經訓練的基層操作，會瞬間摧毀系統正當性</strong>。</p>
+<h3 id="s-1de525b5">3. ICE 執法與 2025 ImmigrationOS 風暴：目的外使用（Mission Creep）</h3>
+<p>2011 年 Palantir 僅花 11 小時協助 ICE 破獲特工遇害案後，與專責打擊人口販運的國土安全調查處（HSI）合作建置 <strong>FALCON</strong>（2012）與 <strong>ICM</strong>（2014 年 4,100 萬美元）。但國土安全部 2016 年隱私評估已指出，專責無證移民驅逐的執法遣返處（ERO）同樣能存取 ICM。2019 年密西西比食品廠近 700 人突襲逮捕引爆員工連署、校園抵制與國際特赦組織人權風險警告；雖 ICE 於 2021 年一度宣告不續約又於一年後逆轉，<strong>2025 年 4 月</strong>《404 Media》再度揭露 3,000 萬美元 <strong>ImmigrationOS</strong> 合約，促使包括 Ari Gesher 在內的 13 位前員工發表公開信〈The Scouring of the Shire〉痛批公司背離民主初衷。<strong>啟示</strong>：跨機關資料庫若無不可繞過的技術隔離，極易發生「目的外使用（Function Creep）」失控。</p>
+<h3 id="s-6c1bf4ca">4. 劍橋分析（Cambridge Analytica）事件外溢（2015–2018）：影子專案汙染</h3>
+<p>2018 年劍橋分析案揭露心理測驗 App 不當蒐集逾 5,000 萬至 8,700 萬 Facebook 使用者資料操縱選民。雖非 Palantir 核心業務，但因駐倫敦員工 Alfredas Chmieliauskas 以個人名義協助構思擷取 App，加上與 Alexander Nix 早年諮詢接觸，使 Palantir 在參議院聽證會遭譏為「Stanford Analytica」。<strong>啟示</strong>：治理必須嚴管工程師影子專案、資料匯出權限與外部顧問邊界。</p>
+<h3 id="s-6134c5e7">5. 2016–2017 亞裔招募偏見和解案：演算法與文化同質性盲區</h3>
+<p>2016 年美國勞工部／司法部脈絡指控 Palantir 招募篩選過度依賴內部推薦與非結構化「文化契合」面試，對亞裔申請人構成統計顯著歧視，2017 年以 <strong>170 萬美元和解</strong>（後續 2019–2021 年集體訴訟進一步促成結構化評分表與第三方審計）。<strong>啟示</strong>：凡涉及人資、授信、社福或司法輔助的 AI 決策系統，必須強制執行群體公平性統計檢定（Disparate Impact / Demographic Parity）與演算法偏誤稽核。</p>
+<hr />
+<h2 id="s-7e49ff36">三、隱私與民權工程（PCL）的技術化：將倫理編譯為程式碼</h2>
+<p>面對上述五大教訓，台灣自主平台應在架構第四層落實四道不可繞過的密碼學與系統防線：</p>
+<ol>
+<li><strong>強制目的限制（Purpose Limitation by Policy-as-Code）</strong>：透過 <strong>OPA / Rego</strong> 引擎，每次對個資物件的查詢或 AI 代理呼叫均須檢核具時效性的<strong>操作目的識別碼（<code>purpose_code</code>）</strong>、<strong>法定依據（<code>legal_basis</code>）</strong>與<strong>核准案號（<code>case_ticket_id</code>）</strong>。跨機關無授權拖網在 SQL 執行前即遭攔截，封死類似 ICE HSI/ERO 無邊界共用的目的外擴張。</li>
+<li><strong>密碼學不可竄改稽核日誌（Cryptographic Audit Log）</strong>：所有存取、欄位解密與寫回事件皆採 <strong>Hash Chaining（雜湊鏈）</strong> 或 <strong>Merkle Tree</strong> 結構寫入啟用 <strong>WORM（S3 Object Lock Compliance Mode）</strong> 的不可變儲存區，並由獨立硬體安全模組（HSM）定時數位簽章。即便最高權限管理員企圖刪除偷窺紀錄，也會立即破壞雜湊鏈並觸發警報。</li>
+<li><strong>資料最小化與動態遮罩（Data Minimization &amp; Cell-Level Markings）</strong>：能以聚合統計回答的問題絕不回傳明文個資。一般調度人員僅見去識別化代號；僅具備法定緊急憑證且通過雙因子覆核者，方可啟動限時「破窗存取（Break-glass Access）」，且破窗行為即時通報資安長。</li>
+<li><strong>隱私增強技術（PETs）四支柱</strong>：
+   - <strong>$(\\varepsilon, \\delta)$-差分隱私（Differential Privacy）</strong>：在跨機關聚合統計中注入受控拉普拉斯或高斯雜訊，防止透過差分比對反推單一個體。
+   - <strong>$k$-匿名化（$k$-Anonymity）與 $l$-多樣性（$l$-Diversity）</strong>：匯出分析集前對準識別碼泛化與抑制，確保任一屬性組合至少對應 $k$ 位以上無法區分之個體。
+   - <strong>聯邦學習（Federated Learning）與資料不動模式</strong>：借鏡英國 NHS Federated Data Platform（FDP）隔離教訓，醫院或銀行將原始資料留在各自機房，僅交換經加密聚合的模型參數或特徵摘要，實現「資料不動、語意互通」。
+   - <strong>機密運算（TEE）</strong>：跨機構敏感交集比對（如跨行聯防洗錢）載入 <strong>Intel TDX / AMD SEV-SNP</strong> 硬體加密飛地執行，並經遠端證明（Remote Attestation）驗證程式碼指紋，連雲端機房管理員亦無法窺視記憶體明文。</li>
+</ol>
+<hr />
+<h2 id="s-b39b2ed7">四、完整對接 2025–2026 台灣最新法制與監管架構</h2>
+<p>2025 下半年至 2026 年初，台灣完成了數位治理史上最密集的法制升級。台灣版 Palantir 平台的治理控制面必須直接對齊以下四大法規支柱：</p>
+<h3 id="s-8ed45436">1. 《人工智慧基本法》七大原則與雙軌調適架構（2026 年 1 月施行）</h3>
+<p>立法院於 <strong>2025 年 12 月 23 日</strong>三讀通過《人工智慧基本法》，總統於 <strong>2026 年 1 月 14 日</strong>公布、<strong>1 月 16 日</strong>正式施行（主管機關：<strong>國科會</strong>）。該法確立 <strong>7 大基本原則</strong>，並採「數發部訂定橫向 AI 風險分類框架＋各目的事業主管機關 <strong>2 年調適期</strong>（至 2028 年）」雙軌治理：</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">《人工智慧基本法》七大原則</th>
+<th style="text-align: left;">台灣自主決策平台技術對應機制</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><strong>1. 永續發展與福祉</strong></td>
+<td style="text-align: left;">第三層模型分級路由（輕量任務交 DuckDB 或小模型），監測推論能耗。</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>2. 人類自主（Human Autonomy）</strong></td>
+<td style="text-align: left;">強制 HITL 簽核佇列；影響權益或關鍵設施之 Temporal Action 禁止無監督自動寫回。</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>3. 隱私保護與資料治理</strong></td>
+<td style="text-align: left;">Iceberg 分支隔離、OPA 目的限制檢核、PETs（差分隱私／TEE／聯邦學習）。</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>4. 資安與安全（Security &amp; Safety）</strong></td>
+<td style="text-align: left;">Zarf 氣隙安全封裝、提示詞注入防護、AI 紅隊演練與失效安全降級。</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>5. 透明與可解釋（Transparency）</strong></td>
+<td style="text-align: left;">OpenLineage 血緣追蹤結合推論來源引用（Grounding Citations）。</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>6. 公平與不歧視（Fairness）</strong></td>
+<td style="text-align: left;">AIP Evals 等效評測矩陣內建群體公平性檢定，防範偏誤回饋迴圈。</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>7. 問責（Accountability）</strong></td>
+<td style="text-align: left;">密碼學不可竄改稽核日誌，將模型版本、輸入快照與簽核人完整存證。</td>
+</tr>
+</tbody>
+</table>
+<h3 id="s-31cdc5eb">2. 《資通安全管理法》2025 年 9 月大修</h3>
+<p>2025 年 9 月總統公布之《資通安全管理法》大修重點直接決定平台合規底線：
+- <strong>主管機關與納管擴張</strong>：明定<strong>數位發展部（資通安全署）</strong>為主管機關，擴大納管與稽核關鍵基礎設施提供者及特定非公務機關。
+- <strong>「危害國家資通安全產品」管制入法</strong>：提升至法律位階。平台第四層（SBOM 掃描）與第五層（Zarf 驗章）須內建供應鏈國籍與高風險元件阻斷閘門，杜絕未授權境外元件或遙測回傳。
+- <strong>強制設置資通安全長（CISO）</strong>：特定非公務機關須設 CISO 與專職人力，平台須內建 CISO 治理儀表板即時監測異常存取與高風險 AI 動作。
+- <strong>行政調查權與最高 1,000 萬元罰鍰</strong>：賦予主管機關重大資安事件行政調查權，未依規定通報重大資安事件最高罰鍰大幅提高至 <strong>新台幣 1,000 萬元</strong>。平台 OpenTelemetry 須內建「法定通報計時器（SLA Alert）」，防範漏報觸法。</p>
+<h3 id="s-3b3ea5d9">3. 《個人資料保護法》修法與個人資料保護委員會（PDPC）</h3>
+<p>回應憲法法庭 <strong>111 年憲判字第 13 號判決</strong>，立法院於 <strong>2025 年底三讀通過《個人資料保護法》部分條文修正案</strong>，推動成立獨立專責機關「<strong>個人資料保護委員會（PDPC）</strong>」（規劃 <strong>6 年過渡期</strong>逐步收歸監管權限）。對接 2026 年密集預告之共通版安維辦法，平台須內建：
+- <strong>個資外洩「四大處置義務」自動化劇本</strong>：偵測異常匯出即刻透過 Temporal 觸發<strong>（1）通知當事人、（2）通報主管機關（PDPC／目的事業主管機關）、（3）採取緊急應變（吊銷憑證與凍結 API）、（4）留存不可竄改紀錄</strong>。
+- <strong>退出權（Opt-out）與同意帳本</strong>：呼應 111 年憲判字第 13 號意旨與數位部 <strong>MyData</strong> 架構，在本體論原生內建退出權旗標，民眾行使停止利用權時，Nessie 資料分支即刻自動排除該筆資料。</p>
+<h3 id="s-e18660c5">4. 數位部零信任架構（ZTA）與金管會 2026 高風險場域強制規範</h3>
+<p>數位部推動「<strong>身分鑑別、設備鑑別、信任推斷</strong>」三大零信任核心；<strong>2026 年金管會將零信任從鼓勵性質正式轉為高風險場域必備</strong>，並強制強化軟體供應鏈安全（<strong>SBOM</strong>）與<strong>董事會層級資安問責</strong>。下圖整合雙層技術與法制防線：</p>
+<pre class="mermaid">flowchart TD
+    REQ[&quot;使用者 / AI 代理發出存取或寫回請求&quot;] --&gt; ZTA
+
+    subgraph ZTA[&quot;第一道防線：數位部 ZTA 與金管會零信任閘道&quot;]
+        ID[&quot;身分鑑別 (Keycloak OIDC + FIDO2 / 行動自然人憑證)&quot;]
+        DEV[&quot;設備鑑別 (裝置憑證與端點健康狀態)&quot;]
+        TRUST[&quot;信任推斷引擎 (動態計算風險分數)&quot;]
+        ID --&gt; TRUST
+        DEV --&gt; TRUST
+    end
+
+    TRUST --&gt;|&quot;信任分數不足 / 異常情境&quot;| DENY[&quot;即時阻斷並觸發告警&quot;]
+    TRUST --&gt;|&quot;通過零信任驗證&quot;| PCL
+
+    subgraph PCL[&quot;第二道防線：PCL 隱私工程與法制合規控制面&quot;]
+        OPA[&quot;OPA / Rego 策略引擎 (檢核 purpose_code / 案號 / Opt-out 旗標)&quot;]
+        PET[&quot;PETs 與欄位動態遮罩 (差分隱私 / k-匿名 / TEE 飛地 / 聯邦隔離)&quot;]
+        HITL[&quot;AI 動作簽核佇列 (對接 AI 基本法：人類自主與雙人覆核)&quot;]
+        OPA --&gt; PET
+        PET --&gt; HITL
+    end
+
+    HITL --&gt;|&quot;人類簽核核准&quot;| EXEC[&quot;Temporal 受控執行與 Lakehouse 查詢&quot;]
+    HITL --&gt;|&quot;拒絕或逾時&quot;| DENY
+
+    EXEC --&gt; AUDIT[&quot;密碼學不可竄改稽核日誌 (Hash Chain + WORM)&quot;]
+    AUDIT --&gt;|&quot;OpenLineage 血緣存證&quot;| COMP[&quot;2026 台灣法規合規輸出介面&quot;]
+
+    subgraph COMP[&quot;四大法制自動對接介面&quot;]
+        LAW1[&quot;AI 基本法 7 大原則驗證報告&quot;]
+        LAW2[&quot;資安法 CISO 儀表板與 1000 萬罰鍰防漏報計時器&quot;]
+        LAW3[&quot;個資法 PDPC 外洩四大處置義務自動化劇本&quot;]
+        LAW4[&quot;金管會 SBOM 供應鏈清單與董事會問責摘要&quot;]
+    end
+</pre>
+
+<hr />
+<h2 id="s-03535151">五、台灣導入自主決策平台的五項治理鐵律</h2>
+<ol>
+<li><strong>禁止無授權跨庫全人拖網</strong>：所有跨機關查詢須強制綁定 OPA 目的識別碼與效期案號（防範紐奧良與 ICE 式功能擴張）。</li>
+<li><strong>禁止 AI 全自動懲罰或執法處分</strong>：AI 僅提供附帶血緣證據的輔助建議，且上線前須通過群體公平性統計檢定（防範亞裔招募案偏誤重演）。</li>
+<li><strong>設立外部獨立倫理與民權審查委員會</strong>：定期邀請法律學者、資安專家與公民代表檢視高風險本體論與評測結果，避免內部團隊陷入盲點。</li>
+<li><strong>將「退出權與 10 分鐘外洩通報演練」列為驗收項目</strong>：確保資安事件與個資外洩四大義務可在法定時限內精準執行。</li>
+<li><strong>常態化 SBOM 與供應鏈潔淨驗證</strong>：每次 Zarf 封裝或雲端更新皆須自動比對危害國家資通安全產品清單並由 CISO 核簽。</li>
+</ol>
+<hr />
+<h2 id="s-7a21c5aa">本篇科學驗證與參考依據</h2>
+<ol>
+<li><strong>原著案例來源</strong>：
+   - Michael Steinberger, <em>The Philosopher in the Valley</em> (2025-11)：Ch. 4（Karp 黑格爾式解方、Thiel Cheney/ACLU 圖表、Ari Gesher「針堆尋針」、Courtney Bowman 與 PCL、JPMorganChase 內部濫用案、i2 訴訟、LAPD LASER 與 Sarah Brayne 研究）、Ch. 5（2016 年亞裔招募偏見訴訟與 170 萬美元和解）、Ch. 7（ICE FALCON/ICM 與紐奧良預防／預測警務爭議、Jeff Asher 分析、Cambridge Analytica 外溢）、Epilogue（2025 年 4 月 404 Media 揭露 3,000 萬美元 ImmigrationOS 合約與前員工〈The Scouring of the Shire〉公開信）。
+   - J. Hayden Elsen, <em>Inside Palantir</em> (2025-06)：Ch. 9（i2 潔淨室教訓、ICE 與 Amnesty International 報告、Cambridge Analytica 與負責任使用框架、亞裔招募偏見後續改革）。</li>
+<li><strong>2025–2026 公開事實與法規來源</strong>：
+   - 《人工智慧基本法》（2025 年 12 月 23 日三讀、2026 年 1 月 14 日公布、1 月 16 日施行，國科會主管，七大原則與 2 年調適期）。
+   - 《資通安全管理法》修正案（2025 年 9 月公布，數發部／資安署主管、危害國家資通安全產品入法、CISO 強制設置、未通報最高罰鍰 1,000 萬元）。
+   - 《個人資料保護法》修正案（2025 年底三讀，回應 111 年憲判字第 13 號，PDPC 6 年過渡期與 2026 年外洩四大處置義務）；數位部零信任架構與金管會 2026 年高風險場域零信任及 SBOM 規範。</li>
+<li><strong>資訊科學與開源標準依據</strong>：
+   - NIST SP 800-207 <em>Zero Trust Architecture</em>；NIST AI RMF 1.0。
+   - PETs 理論：Dwork et al. (2006) $(\varepsilon, \delta)$-Differential Privacy；Sweeney (2002) $k$-Anonymity；Machanavajjhala et al. (2007) $l$-Diversity；McMahan et al. (2017) Federated Learning；Confidential Computing（Intel TDX / AMD SEV-SNP）。
+   - 不可變稽核與演算法公平性：Hash Chaining / Merkle Tree 與 S3 Object Lock WORM；Barocas, Hardt &amp; Narayanan <em>Fairness and Machine Learning</em>。</li>
+</ol></article>
+</main>
+<footer class="bf">《打造台灣版 Palantir》書稿 · 潔淨室公開資料整理 · 進度只存在這台裝置</footer>
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+<script type="module">
+import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs";
+mermaid.initialize({ startOnLoad: true, theme: "dark", securityLevel: "strict" });
+</script>
+<script src="book.js"></script>
+</body></html>

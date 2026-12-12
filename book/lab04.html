@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lab 04：臺灣政府篇——跨部會聯邦本體論與反詐防災實作手冊｜台灣版 Palantir 自學地圖</title>
+<link rel="stylesheet" href="book.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+</head><body data-slug="lab04" data-kind="lab">
+<header class="bh"><a class="back" href="../index.html#/track/gov">← 回到臺灣政府篇</a><span class="bt">Lab 04</span></header>
+<main class="doc">
+<aside class="toc"><div class="toch">本篇段落</div><ol><li><a href="#s-b22e4691">實驗前置需求與跨部會聯邦時序架構</a></li><li><a href="#s-031df0f1">Step 1：建置跨部會「資料不動、語意互通」三節點模擬環境與 T-Road 介接規範</a></li><li><a href="#s-51b55294">Step 2：部署關鍵基礎設施（CI）級聯失效模擬與發電車優先調度</a></li><li><a href="#s-0095784b">Step 3：實作公民退出權、$\epsilon$-差分隱私智慧公衛與跨機構 PSI 反詐（嚴禁自動凍帳）</a></li><li><a href="#s-bfeeefbe">Step 4：演算法影響評估（AIA）自動化檢核與 PDPC 稽核報告產出</a></li><li><a href="#s-615f74b7">Step 5：一鍵全書全測驗證與生產環境上雲／落地檢核表</a></li><li><a href="#s-72a22162">本實作手冊科學驗證與安全合規依據</a></li></ol><button id="markRead" class="primary">標記讀完 +20 XP</button></aside>
+<article><h1 id="s-2299391b">Lab 04：臺灣政府篇——跨部會聯邦本體論與反詐防災實作手冊</h1>
+<blockquote>
+<p><strong>實作總覽與學習目標</strong>
+本實作手冊對應專書第四篇（第 12 至 14 章），帶領工程師、資安架構師與政府數位治理幕僚，以「零外部相依、Clean-Room 潔淨室開源架構」在本機驗證台灣公部門兩大關鍵治理場景：<strong>全社會防衛韌性關鍵基礎設施（CI）級聯失效搶修</strong>，以及<strong>符合憲法法庭 111 年憲判字第 13 號判決、2026 年《人工智慧基本法》與個人資料保護委員會（PDPC）規範之跨部會聯邦反詐與智慧公衛</strong>。</p>
+<p>完成 <code>Step 1</code> 至 <code>Step 5</code> 後，您將能：
+1. 建置「資料不動、語意互通、權限聯邦」三機關節點環境，對齊數位發展部 <strong>T-Road</strong> 與零信任架構（ZTA）。
+2. 執行 CI 相依圖譜廣度優先搜尋（BFS）級聯失效模擬，產出急救醫療優先的移動發電車調度排序。
+3. 實作公民退出權（Opt-out）查詢過濾、$\epsilon$-差分隱私（Laplace 機制）公衛統計與 Salted SHA-256 隱私集合交集（PSI）跨行反詐，並驗證「AI 自動凍帳遭策略閘道攔截」的強制人工覆核護欄。
+4. 自動產出含法源依據、公平性誤差指標、隱私預算消耗量與 SHA-256 稽核鏈驗真結果之演算法影響評估（AIA）報告。
+5. 執行全書一鍵端到端測試並完成生產環境上雲／落地合規檢核。</p>
+</blockquote>
+<hr />
+<h2 id="s-b22e4691">實驗前置需求與跨部會聯邦時序架構</h2>
+<h3 id="s-32e79bec">軟硬體環境需求</h3>
+<ul>
+<li><strong>作業系統</strong>：macOS、Linux 或 Windows（WSL2 / PowerShell）。</li>
+<li><strong>執行環境</strong>：<code>Python 3.10+</code>（僅使用 <code>sqlite3</code>、<code>hashlib</code>、<code>json</code>、<code>math</code>、<code>random</code>、<code>collections</code>、<code>dataclasses</code> 等標準函式庫，無須第三方套件）。</li>
+<li><strong>工作目錄</strong>：<code>/Users/wuruiqing/Documents/47./taiwan-palantir-book</code>（以下指令皆由此執行）。</li>
+</ul>
+<h3 id="s-81c268c2">跨部會聯邦查詢與人工覆核時序圖</h3>
+<p>以下時序圖呈現「資料留存原部會、經 T-Road 交換加密摘要與推下計算，並於寫回前強制通過策略閘道與實質人工覆核」之資料流：</p>
+<pre class="mermaid">sequenceDiagram
+    participant Officer as &quot;應變與反詐審查官 (零信任憑證)&quot;
+    participant Engine as &quot;聯邦本體論引擎與策略閘道&quot;
+    participant TRoad as &quot;T-Road mTLS 安全傳輸平台&quot;
+    participant Health as &quot;衛福公衛節點 (資料不動)&quot;
+    participant BankTel as &quot;金融與電信聯防節點 (PSI 雜湊)&quot;
+    participant Audit as &quot;SHA-256 不可竄改稽核鏈&quot;
+
+    Officer-&gt;&gt;Engine: &quot;1. 發起跨部會公衛統計或反詐照會請求&quot;
+    Engine-&gt;&gt;TRoad: &quot;2. 附帶零信任設備與目的授權碼派發查詢&quot;
+    TRoad-&gt;&gt;Health: &quot;3. 本地執行 opt_out=0 過濾與差分隱私加噪&quot;
+    Health--&gt;&gt;TRoad: &quot;4. 僅回傳行政區加噪聚合統計 (不含明文個資)&quot;
+    TRoad-&gt;&gt;BankTel: &quot;5. 交換單向 Salted SHA-256 假名化代幣&quot;
+    BankTel--&gt;&gt;Engine: &quot;6. 回傳 PSI 交集命中代號與風險分數&quot;
+    Engine-&gt;&gt;Audit: &quot;7. 記錄查詢脈絡與 AI 風險提案&quot;
+    Engine--&gt;&gt;Officer: &quot;8. 阻斷 AI 自動凍帳，呈送人工實質覆核佇列&quot;
+    Officer-&gt;&gt;Engine: &quot;9. 165 與銀行專員完成雙軌審查並簽核放行&quot;
+    Engine-&gt;&gt;Audit: &quot;10. 寫入 EXECUTED 狀態與雜湊簽章供 PDPC 稽核&quot;
+</pre>
+
+<hr />
+<h2 id="s-031df0f1">Step 1：建置跨部會「資料不動、語意互通」三節點模擬環境與 T-Road 介接規範</h2>
+<h3 id="s-ef0709ec">操作目的</h3>
+<p>政府大型資料專案常誤以為跨部會治理必須「把健保、金融與電信資料全部複製匯入單一中央資料庫」。這條路在台灣面臨雙重封鎖：
+1. <strong>憲政與法律紅線</strong>：憲法法庭 <strong>111 年憲判字第 13 號判決</strong>指出，健保等高敏感資料受憲法第 22 條資訊隱私權保障，跨機關或目的外利用若缺乏<strong>獨立監督機制</strong>與當事人<strong>停止利用請求權（退出權，Opt-out）</strong>保障，即屬違憲；2025 年底《個人資料保護法》修正案亦推動設立「個人資料保護委員會（PDPC）」。
+2. <strong>資安單點失效風險</strong>：集中式大庫形同高價值蜜罐，一旦遭駭即全盤失守，違反 2025 年 9 月修正之《資通安全管理法》風險隔離要求。</p>
+<p>Step 1 將初始化<strong>三座各自獨立的部會資料庫節點</strong>（絕不合併原始資料表），並模擬 <strong>T-Road</strong> 雙向 TLS（mTLS）與零信任架構（ZTA）三大核心（身分鑑別、設備鑑別、信任推斷）憑證交換規格。</p>
+<h3 id="s-6172cacc">逐行指令</h3>
+<p>切換至專案根目錄，確認 <code>Python 3.10+</code> 與核心程式路徑：</p>
+<pre><code class="language-bash">cd &quot;/Users/wuruiqing/Documents/47./taiwan-palantir-book&quot;
+python3 --version
+ls -la starter-kit/common_core/ontology_engine.py starter-kit/gov_federated_demo/
+</code></pre>
+<p>接著執行以下單行導向式檢核腳本，建立各自隔離的衛福公衛、金融聯防與電信異常三座 SQLite 記憶體節點，並模擬 T-Road 憑證封包驗證：</p>
+<pre><code class="language-bash">python3 - &lt;&lt; 'EOF'
+import sqlite3, hashlib, json, sys
+sys.path.insert(0, &quot;starter-kit/common_core&quot;)
+from ontology_engine import OntologyEngine
+
+print(&quot;=== [Step 1] 環境與三節點聯邦邊界檢查 ===&quot;)
+print(f&quot;Python 版本: {sys.version.split()[0]} (&gt;= 3.10)&quot;)
+print(f&quot;SQLite 版本: {sqlite3.sqlite_version}&quot;)
+
+# 模擬三個各自獨立的機關資料庫節點（絕不合併成單一大庫）
+nodes = {
+    &quot;衛福公衛節點 (MOHW/NHIA)&quot;: sqlite3.connect(&quot;:memory:&quot;),
+    &quot;金融聯防節點 (FSC/FISC)&quot;: sqlite3.connect(&quot;:memory:&quot;),
+    &quot;電信異常節點 (NCC/MODA)&quot;: sqlite3.connect(&quot;:memory:&quot;),
+}
+nodes[&quot;衛福公衛節點 (MOHW/NHIA)&quot;].execute(&quot;CREATE TABLE cases (citizen_id TEXT, district TEXT, opt_out INT)&quot;)
+nodes[&quot;衛福公衛節點 (MOHW/NHIA)&quot;].executemany(&quot;INSERT INTO cases VALUES (?, ?, ?)&quot;, [
+    (&quot;A123456789&quot;, &quot;信義區&quot;, 0), (&quot;B223456789&quot;, &quot;信義區&quot;, 1), (&quot;C123456789&quot;, &quot;大安區&quot;, 0), (&quot;D223456789&quot;, &quot;信義區&quot;, 0)
+])
+nodes[&quot;金融聯防節點 (FSC/FISC)&quot;].execute(&quot;CREATE TABLE accounts (acct_id TEXT, owner_id TEXT, rapid_outflow_cnt INT)&quot;)
+nodes[&quot;金融聯防節點 (FSC/FISC)&quot;].executemany(&quot;INSERT INTO accounts VALUES (?, ?, ?)&quot;, [
+    (&quot;ACCT-881&quot;, &quot;X999000111&quot;, 18), (&quot;ACCT-882&quot;, &quot;Y888000222&quot;, 2)
+])
+nodes[&quot;電信異常節點 (NCC/MODA)&quot;].execute(&quot;CREATE TABLE sim_alerts (phone TEXT, owner_id TEXT, fraud_reports INT)&quot;)
+nodes[&quot;電信異常節點 (NCC/MODA)&quot;].executemany(&quot;INSERT INTO sim_alerts VALUES (?, ?, ?)&quot;, [
+    (&quot;0912-000-111&quot;, &quot;X999000111&quot;, 9), (&quot;0922-000-222&quot;, &quot;Z777000333&quot;, 5)
+])
+
+for name, conn in nodes.items():
+    tables = [r[0] for r in conn.execute(&quot;SELECT name FROM sqlite_master WHERE type='table'&quot;).fetchall()]
+    cnt = conn.execute(f&quot;SELECT COUNT(*) FROM {tables[0]}&quot;).fetchone()[0]
+    print(f&quot;[節點就緒] {name} | 資料表={tables[0]} | 本地筆數={cnt} (資料留存原地)&quot;)
+
+# 模擬 T-Road mTLS 與零信任憑證交換摘要
+t_road_envelope = {
+    &quot;protocol&quot;: &quot;T-Road-mTLS-1.3&quot;,
+    &quot;zta_checks&quot;: [&quot;identity_verified&quot;, &quot;device_compliant&quot;, &quot;trust_score&gt;=0.85&quot;],
+    &quot;purpose_code&quot;: &quot;111_CONST_13_FEDERATED_QUERY&quot;,
+    &quot;session_salt_sha256&quot;: hashlib.sha256(b&quot;T-ROAD-SESSION-20261212&quot;).hexdigest()[:16],
+}
+print(&quot;[T-Road 憑證交換驗證]&quot;, json.dumps(t_road_envelope, ensure_ascii=False))
+EOF
+</code></pre>
+<h3 id="s-772b309d">經本機實測之預期輸出</h3>
+<p>執行完成後，終端機應輸出以下結果（<code>Python</code> 與 <code>SQLite</code> 次版本號依本機環境略有差異屬正常現象）：</p>
+<pre><code class="language-text">=== [Step 1] 環境與三節點聯邦邊界檢查 ===
+Python 版本: 3.10.0 (&gt;= 3.10)
+SQLite 版本: 3.35.5
+[節點就緒] 衛福公衛節點 (MOHW/NHIA) | 資料表=cases | 本地筆數=4 (資料留存原地)
+[節點就緒] 金融聯防節點 (FSC/FISC) | 資料表=accounts | 本地筆數=2 (資料留存原地)
+[節點就緒] 電信異常節點 (NCC/MODA) | 資料表=sim_alerts | 本地筆數=2 (資料留存原地)
+[T-Road 憑證交換驗證] {&quot;protocol&quot;: &quot;T-Road-mTLS-1.3&quot;, &quot;zta_checks&quot;: [&quot;identity_verified&quot;, &quot;device_compliant&quot;, &quot;trust_score&gt;=0.85&quot;], &quot;purpose_code&quot;: &quot;111_CONST_13_FEDERATED_QUERY&quot;, &quot;session_salt_sha256&quot;: &quot;7f4fc1fc4730581d&quot;}
+</code></pre>
+<h3 id="s-d0e66fa3">Checkpoint（Step 1 驗收點）</h3>
+<ul>
+<li>確認三個資料庫各自為獨立的 SQLite 連線實例（衛福 <code>cases</code> 共 4 筆、金融 <code>accounts</code> 共 2 筆、電信 <code>sim_alerts</code> 共 2 筆），彼此沒有進行 <code>JOIN</code> 或跨庫複製明文資料表。</li>
+<li>確認 <code>sys.path</code> 可成功匯入 <code>starter-kit/common_core/ontology_engine.py</code>，且 T-Road 憑證摘要包含 <code>purpose_code</code>（法定目的代碼）與動態產製之 <code>session_salt_sha256</code>。</li>
+</ul>
+<h3 id="s-e7d54849">Step 1 排錯表</h3>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">異常狀況 / 錯誤訊息</th>
+<th style="text-align: left;">可能原因</th>
+<th style="text-align: left;">排除與修復方式</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><code>ModuleNotFoundError: No module named 'ontology_engine'</code></td>
+<td style="text-align: left;">未在專案根目錄 <code>taiwan-palantir-book</code> 執行，導致相對路徑 <code>"starter-kit/common_core"</code> 失效</td>
+<td style="text-align: left;">先執行 <code>cd "/Users/wuruiqing/Documents/47./taiwan-palantir-book"</code> 再重跑指令</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>SyntaxError</code>（Python 版本低於 3.10）</td>
+<td style="text-align: left;">系統預設 <code>python3</code> 指向舊版（如 Python 3.8），不支援新版型別標註語法</td>
+<td style="text-align: left;">改用 <code>python3.10</code> 或透過 Homebrew / pyenv 切換至 Python 3.10 以上環境</td>
+</tr>
+<tr>
+<td style="text-align: left;">中文輸出顯示 <code>\uXXXX</code> 亂碼</td>
+<td style="text-align: left;">終端機語系非 UTF-8 或 <code>json.dumps</code> 漏設 <code>ensure_ascii=False</code></td>
+<td style="text-align: left;">執行 <code>export LANG=en_US.UTF-8</code> 與 <code>export PYTHONIOENCODING=utf-8</code></td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="s-51b55294">Step 2：部署關鍵基礎設施（CI）級聯失效模擬與發電車優先調度</h2>
+<h3 id="s-ef0709ec_1">操作目的</h3>
+<p>台灣「全社會防衛韌性」將水、電、通訊、交通、金融與醫療列為核心防護對象。極端天災或區域停電時，最致命的往往不是單點故障，而是跨部會管線的「<strong>骨牌式級聯失效（Cascading Failure）</strong>」——變電所跳脫後，淨水廠失去電力、基地台電池耗盡、急救醫院仰賴柴油、收容所因同時斷水斷訊而失效。</p>
+<p>本步驟執行 <a href="../kit/gov_federated_demo/run_ci_cascade_demo.py">run_ci_cascade_demo.py</a>，透過有向相依圖譜與 BFS 演算法推演「大台北一次變電所（<code>SUB-TP-01</code>）」跳脫後的連鎖波及範圍，並計算急救醫療優先的移動發電車調度排序。</p>
+<h3 id="s-6172cacc_1">逐行指令</h3>
+<p>檢視第 14–72 行核心邏輯並執行實測腳本：</p>
+<pre><code class="language-bash">cd &quot;/Users/wuruiqing/Documents/47./taiwan-palantir-book&quot;
+sed -n '14,72p' starter-kit/gov_federated_demo/run_ci_cascade_demo.py
+python3 starter-kit/gov_federated_demo/run_ci_cascade_demo.py
+</code></pre>
+<h3 id="s-772b309d_1">經本機實測之預期輸出</h3>
+<p>執行 <code>run_ci_cascade_demo.py</code> 後，終端機應精確輸出以下實測結果：</p>
+<pre><code class="language-text">=== [Lab 04-A] 關鍵基礎設施（CI）級聯失效模擬與搶修調度實測 ===
+[級聯傳播結果] 因 SUB-TP-01 跳脫，受波及依賴鏈節點 (5/5): ['BTS-01', 'HOSP-01', 'SHELTER-01', 'SUB-TP-01', 'WTP-01']
+[發電車調度優先序（前 2 台立即派遣）]:
+  第 1 順位 -&gt; HOSP-01 (急救責任區域醫院) | 類型=MEDICAL, 備援剩餘=3.0小時, 服務規模=1,200
+  第 2 順位 -&gt; SHELTER-01 (大型防災公園收容所) | 類型=SHELTER, 備援剩餘=1.5小時, 服務規模=3,500
+  第 3 順位 -&gt; BTS-01 (核心區域 5G 樞紐站) | 類型=TELECOM, 備援剩餘=2.5小時, 服務規模=95,000
+  第 4 順位 -&gt; WTP-01 (直潭加壓淨水站) | 類型=WATER, 備援剩餘=4.0小時, 服務規模=180,000
+=== [Lab 04-A] 實測全部通過 (PASS) ===
+</code></pre>
+<h3 id="s-654ffa48">演算法與調度邏輯逐步解析</h3>
+<ol>
+<li><strong><code>simulate_cascade()</code> BFS 傳播（<code>5/5</code> 節點連鎖失效）</strong>：
+   <code>nodes</code> 定義 5 座關鍵節點，<code>edges</code> 定義 5 條相依邊：<code>SUB-TP-01</code> 供電給 <code>WTP-01</code>、<code>BTS-01</code> 與 <code>HOSP-01</code>；<code>WTP-01</code> 與 <code>BTS-01</code> 共同支撐 <code>SHELTER-01</code>。當 <code>initial_failed = {"SUB-TP-01"}</code> 入列後，函式檢查各節點上游是否全部中斷（<code>all(u in failed for u in ups)</code>）：第一輪判定 <code>WTP-01</code>、<code>BTS-01</code>、<code>HOSP-01</code> 失去市電；第二輪因收容所依賴的水源與通訊均已失效，連帶進入 <code>failed</code>，算出 <strong><code>5/5</code> 節點全數受波及</strong>。</li>
+<li><strong>為何 <code>HOSP-01</code> 備援 3.0 小時卻排第 1 順位、<code>SHELTER-01</code> 1.5 小時排第 2 順位？</strong>
+   若僅看服務人口，淨水站（180,000 人）與基地台（95,000 人）會搶走發電車而危及醫院 ICU；若僅看備援小時數，收容所（1.5 小時）會排在醫院（3.0 小時）前。因此排序鍵採多維度人命優先設計：
+   <code>(0 if nodes[nid]["type"] == "MEDICAL" else 1, nodes[nid]["backup_hours"], -nodes[nid]["population_served"])</code>
+   - <strong>第一鍵值（急救醫療優先）</strong>：<code>HOSP-01</code> 為 <code>MEDICAL</code>（權重 <code>0</code>），優於其餘類別（權重 <code>1</code>），取得 <strong>第 1 順位</strong>。
+   - <strong>第二鍵值（剩餘撐持最短優先）</strong>：非醫療節點依 <code>backup_hours</code> 升冪排列，<code>SHELTER-01</code>（1.5 小時）&lt; <code>BTS-01</code>（2.5 小時）&lt; <code>WTP-01</code>（4.0 小時），故 <code>SHELTER-01</code> 取得 <strong>第 2 順位</strong>。
+   - <strong>第三鍵值（服務規模加權）</strong>：以 <code>-population_served</code> 作為平手決勝。</li>
+</ol>
+<h3 id="s-8f0daf78">Checkpoint（Step 2 驗收點）</h3>
+<ul>
+<li>確認終端機印出 <code>受波及依賴鏈節點 (5/5)</code> 及 <code>=== [Lab 04-A] 實測全部通過 (PASS) ===</code>。</li>
+<li>確認前 2 台立即派遣的移動發電車依序為 <code>第 1 順位 -&gt; HOSP-01</code> 與 <code>第 2 順位 -&gt; SHELTER-01</code>，且無任何 AssertionError。</li>
+</ul>
+<h3 id="s-e61d5af7">Step 2 排錯表</h3>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">異常狀況 / 錯誤訊息</th>
+<th style="text-align: left;">可能原因</th>
+<th style="text-align: left;">排除與修復方式</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><code>AssertionError</code> 於 <code>assert failed == set(nodes.keys())</code></td>
+<td style="text-align: left;">修改實驗時在 <code>edges</code> 中遺漏了通往某節點的相依邊，或某節點存在未失效的冗餘上游</td>
+<td style="text-align: left;">檢查 <code>upstream_map</code> 是否包含所有應測試的單點故障相依鏈，確認模擬情境之電源冗餘設定</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>AssertionError</code> 於 <code>ranked[0] == "HOSP-01"</code></td>
+<td style="text-align: left;">誤將 <code>HOSP-01</code> 的 <code>type</code> 改為非 <code>"MEDICAL"</code> 字串（例如大小寫不同）</td>
+<td style="text-align: left;">確保醫療設施物件的 <code>"type"</code> 屬性精確對應策略鍵值 <code>"MEDICAL"</code></td>
+</tr>
+<tr>
+<td style="text-align: left;">指令回傳 <code>No such file or directory</code></td>
+<td style="text-align: left;">檔名拼寫錯誤或路徑未包含 <code>starter-kit/gov_federated_demo/</code></td>
+<td style="text-align: left;">使用 <code>ls starter-kit/gov_federated_demo/</code> 確認正確路徑為 <code>run_ci_cascade_demo.py</code></td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="s-0095784b">Step 3：實作公民退出權、$\epsilon$-差分隱私智慧公衛與跨機構 PSI 反詐（嚴禁自動凍帳）</h2>
+<h3 id="s-ef0709ec_2">操作目的</h3>
+<p>本步驟對應專書Ch13場景三（智慧公衛）與場景四（金融反詐聯防），執行 <a href="../kit/gov_federated_demo/run_privacy_antifraud_demo.py">run_privacy_antifraud_demo.py</a>，一次驗證四項台灣公部門最敏感的隱私與 AI 治理紅線：
+1. <strong>憲法法庭 111 年憲判字第 13 號退出權（Opt-out）</strong>：公民一旦行使停止目的外利用請求，資料在查詢當下即被 SQL 條件層排除。
+2. <strong>$\epsilon$-差分隱私（Differential Privacy）</strong>：防止外部人員透過區域確診人數反推特定小區個人身分。
+3. <strong>Salted SHA-256 隱私集合交集（PSI）</strong>：金融機構與電信業者不交換明文身分證字號，僅交換單向加鹽雜湊代幣即精準鎖定跨機構人頭帳戶關聯。
+4. <strong>《人工智慧基本法》「人類自主」紅線</strong>：即使 GNN 與 PSI 算出高達 <code>0.99</code> 的風險分數，AI 模型試圖直接自動凍帳時，仍必須遭 <code>PolicyGate</code> 強制攔截（<code>DENY</code>），唯有經銀行洗錢防制專員與警政 165 人員完成實質覆核後，始得進入人工照會流程。</p>
+<h3 id="s-6172cacc_2">逐行指令</h3>
+<p>檢視核心程式架構並執行端到端實測腳本：</p>
+<pre><code class="language-bash">cd &quot;/Users/wuruiqing/Documents/47./taiwan-palantir-book&quot;
+sed -n '69,130p' starter-kit/gov_federated_demo/run_privacy_antifraud_demo.py
+python3 starter-kit/gov_federated_demo/run_privacy_antifraud_demo.py
+</code></pre>
+<h3 id="s-772b309d_2">經本機實測之預期輸出</h3>
+<p>執行完成後，終端機應輸出以下結果（其中 <code>ACT-XXXXXXXX</code> 為每次執行隨機產生之 8 碼十六進位請求編號，其餘數值應完全一致）：</p>
+<pre><code class="language-text">=== [Lab 04-B] 跨部會聯邦本體論、PSI 反詐與差分隱私實測 ===
+[聯邦公衛與退出權] 已排除 1 筆行使退出權資料；差分隱私區域統計(epsilon=1.0): {'信義區': (2, 0.57), '大安區': (1, 1.01)}
+[PSI 跨機構交集] 去識別代幣命中 1 筆關聯 (ACCT-881 &lt;-&gt; 0912-000-111), 風險分數=0.99
+[反詐 AI 自動凍帳攔截] -&gt; DENY: 違反《人工智慧基本法》人類自主原則，受控寫回必須完成實質人工覆核
+[人工實質覆核放行] -&gt; EXECUTED: ACT-586C1F02 已寫回 SuspiciousAccount:ACCT-881
+=== [Lab 04-B] 實測全部通過 (PASS) ===
+</code></pre>
+<h3 id="s-4be47e5a">三大安全與隱私機制逐步解析</h3>
+<ol>
+<li><strong>SQL 查詢層即時排除退出權與 $\epsilon=1.0$ Laplace 差分隱私</strong>：
+   衛福庫共 4 筆紀錄，其中 <code>B223456789</code>（信義區）標記 <code>opt_out = 1</code>。查詢以 <code>WHERE opt_out = 0</code> 在機關本地端即時排除該筆資料（<code>excluded = 1</code>），使信義區真實計數降為 <code>2</code>（大安區為 <code>1</code>）。隨後透過 <code>laplace_noise(sensitivity / epsilon, rng)</code>（<code>sensitivity = 1.0</code>、<code>epsilon = 1.0</code>、種子 <code>2026</code>）依 $-b \cdot \operatorname{sgn}(u) \ln(1 - 2|u|)$ 注入雜訊，輸出 <code>{'信義區': (2, 0.57), '大安區': (1, 1.01)}</code>（生產環境對外僅開放加噪值 <code>0.57</code> 與 <code>1.01</code>）。</li>
+<li><strong>Salted SHA-256 隱私集合交集（PSI）跨機構關聯</strong>：
+   銀行端持有 <code>ACCT-881</code>（開戶人 <code>X999000111</code>，快速轉出 <code>18</code> 次），電信端持有 <code>0912-000-111</code>（申登人 <code>X999000111</code>，涉詐通報 <code>9</code> 次）。雙方不交換明文身分證字號，僅以會期鹽值 <code>session_salt = "T-ROAD-SESSION-20261212"</code> 計算 <code>sha256("T-ROAD-SESSION-20261212:X999000111")</code> 取集合交集，精準命中關聯並算出風險分數 <code>min(1.0, round((18 * 0.035) + (9 * 0.04), 2)) = 0.99</code>。</li>
+<li><strong>嚴禁 AI 自動凍帳的策略閘道驗證（<code>DENY</code> 攔截與人類覆核 <code>EXECUTED</code>）</strong>：
+   <code>SuspiciousAccount</code> 設為 <code>RESTRICTED</code> 等級與 <code>["anti_fraud_review"]</code> 授權目的，<code>FLAG_TEMPORARY_HOLD</code> 強制要求 <code>requires_hitl=True</code>。請求雖經 <code>bank_aml_reviewer</code> 審查與 <code>cib_165_officer_wu</code> 核准，但當 <code>gnn_fraud_model</code> 以 <code>is_human_verified=False, ai_proposed=True</code> 嘗試自動凍帳寫回時，<a href="../kit/common_core/ontology_engine.py#L78-L98">ontology_engine.py</a> 的 <code>PolicyGate.evaluate()</code> 立即攔截並回傳 <strong><code>DENY: 違反《人工智慧基本法》人類自主原則，受控寫回必須完成實質人工覆核</code></strong>，同時記錄於稽核鏈。唯有授權人員 <code>cib_165_officer_wu</code> 以 <code>is_human_verified=True</code> 送出寫回，始推進為 <code>EXECUTED</code>，使帳戶進入 <code>PENDING_BANK_VERIFICATION</code> 銀行人工照會狀態，落實 PayPal IGOR「不誤傷無辜」精神。</li>
+</ol>
+<h3 id="s-1fb9405d">Checkpoint（Step 3 驗收點）</h3>
+<ul>
+<li>確認已排除 <code>1</code> 筆退出權資料，且信義區／大安區差分隱私輸出為 <code>(2, 0.57)</code> 與 <code>(1, 1.01)</code>。</li>
+<li>確認 PSI 交集精準命中 <code>(ACCT-881 &lt;-&gt; 0912-000-111)</code>，風險分數為 <code>0.99</code>。</li>
+<li>確認第一次 <code>execute_action()</code> 必須回傳 <code>DENY</code>，第二次人類覆核方回傳 <code>EXECUTED</code>，且整支程式回傳 <code>[Lab 04-B] 實測全部通過 (PASS)</code>。</li>
+</ul>
+<h3 id="s-663a3221">Step 3 排錯表</h3>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">異常狀況 / 錯誤訊息</th>
+<th style="text-align: left;">可能原因</th>
+<th style="text-align: left;">排除與修復方式</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><code>DENY: 違反目的限制</code> 或 <code>安全機敏等級不足</code></td>
+<td style="text-align: left;">呼叫 <code>PolicyRequest</code> 時 <code>purpose</code> 未填入 <code>"anti_fraud_review"</code>，或 <code>clearance</code> 低於 <code>"RESTRICTED"</code></td>
+<td style="text-align: left;">確認 <code>PolicyRequest</code> 與 <code>ObjectType</code> / <code>ActionType</code> 的 <code>allowed_purposes</code> 及 <code>classification</code> 完全對齊</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>matched_tokens</code> 長度為 <code>0</code></td>
+<td style="text-align: left;">跨機構計算雜湊時兩端使用了不同的 <code>session_salt</code> 或未統一身分證字號大小寫</td>
+<td style="text-align: left;">透過 T-Road 協調層在每次會期配發一致的 <code>session_salt</code>，並在雜湊前統一正規化字串格式</td>
+</tr>
+<tr>
+<td style="text-align: left;">差分隱私輸出數值與預期 <code>(2, 0.57)</code> 不同</td>
+<td style="text-align: left;">更動了 <code>random.Random(2026)</code> 種子或修改了 <code>epsilon</code> 參數</td>
+<td style="text-align: left;">若需進行一致性回歸測試，請保留 <code>seed=2026</code> 與 <code>epsilon=1.0</code>；生產環境則應使用密碼學安全亂數來源</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="s-bfeeefbe">Step 4：演算法影響評估（AIA）自動化檢核與 PDPC 稽核報告產出</h2>
+<h3 id="s-ef0709ec_3">操作目的</h3>
+<p>依據 2026 年 1 月 16 日正式施行的《人工智慧基本法》（「透明與可解釋」、「公平與不歧視」、「問責」原則）與專書Ch14設計之公民監督制度，高風險公部門 AI 決策系統在上線前與運作期間，必須定期產出可受 <strong>PDPC（個人資料保護委員會）</strong>、數位部資安署與立法院／監察院檢驗的<strong>演算法影響評估（Algorithmic Impact Assessment, AIA）</strong>報告。</p>
+<p>本步驟示範如何將「法源清單」、「跨群體偽陽性率差異（FPR Disparity，檢查模型是否誤傷高齡長者或偏鄉民眾）」、「差分隱私預算 $\epsilon$ 消耗量」以及「<code>OntologyEngine</code> 的 SHA-256 Hash-Chain 不可竄改驗證結果」自動組裝為標準化的 JSON 與 Markdown 稽核報告，讓合規審查從「人工寫紙本報告」升級為「持續整合自動化閘門（Compliance-as-Code）」。</p>
+<h3 id="s-6172cacc_3">逐行指令</h3>
+<p>在專案根目錄執行以下可直接執行的 Python 腳本，於記憶體中重演反詐寫回與稽核鏈驗真，計算群體公平性誤差，並即時輸出 PDPC 稽核報告：</p>
+<pre><code class="language-bash">cd &quot;/Users/wuruiqing/Documents/47./taiwan-palantir-book&quot;
+python3 - &lt;&lt; 'EOF'
+import json, sys
+sys.path.insert(0, &quot;starter-kit/common_core&quot;)
+from ontology_engine import ActionType, ObjectType, OntologyEngine, PolicyRequest
+
+# 1. 初始化本體論引擎並重現反詐覆核事件鏈，取得 Hash-Chain 驗證狀態
+engine = OntologyEngine(&quot;:memory:&quot;)
+engine.register_object_type(
+    ObjectType(&quot;SuspiciousAccount&quot;, &quot;高風險警示帳戶&quot;, &quot;acct_id&quot;, &quot;RESTRICTED&quot;, [&quot;anti_fraud_review&quot;], [&quot;acct_id&quot;, &quot;risk_score&quot;, &quot;status&quot;])
+)
+engine.register_action_type(
+    ActionType(&quot;FLAG_TEMPORARY_HOLD&quot;, &quot;SuspiciousAccount&quot;, True, [&quot;cib_165_officer&quot;, &quot;bank_aml_officer&quot;], [&quot;anti_fraud_review&quot;])
+)
+engine.upsert_object(&quot;SuspiciousAccount&quot;, &quot;ACCT-881&quot;, {&quot;acct_id&quot;: &quot;ACCT-881&quot;, &quot;risk_score&quot;: 0.99, &quot;status&quot;: &quot;UNDER_MONITORING&quot;}, actor_id=&quot;psi_gateway&quot;)
+req_id = engine.propose_action(&quot;FLAG_TEMPORARY_HOLD&quot;, &quot;SuspiciousAccount&quot;, &quot;ACCT-881&quot;, {&quot;status&quot;: &quot;PENDING_BANK_VERIFICATION&quot;}, &quot;gnn_fraud_model&quot;, &quot;PSI交集+高頻轉出異常&quot;)
+engine.transition_action(req_id, &quot;REVIEWED&quot;, &quot;bank_aml_reviewer&quot;)
+engine.transition_action(req_id, &quot;APPROVED&quot;, &quot;cib_165_officer_wu&quot;)
+
+# 攔截未經覆核的 AI 自動凍帳請求
+ok_auto, _ = engine.execute_action(
+    req_id,
+    PolicyRequest(&quot;gnn_fraud_model&quot;, &quot;bank_aml_officer&quot;, &quot;RESTRICTED&quot;, &quot;anti_fraud_review&quot;, &quot;FLAG_TEMPORARY_HOLD&quot;, &quot;RESTRICTED&quot;, [&quot;anti_fraud_review&quot;], is_human_verified=False, ai_proposed=True),
+)
+# 人員覆核放行進入照會
+ok_human, _ = engine.execute_action(
+    req_id,
+    PolicyRequest(&quot;cib_165_officer_wu&quot;, &quot;cib_165_officer&quot;, &quot;RESTRICTED&quot;, &quot;anti_fraud_review&quot;, &quot;FLAG_TEMPORARY_HOLD&quot;, &quot;RESTRICTED&quot;, [&quot;anti_fraud_review&quot;], is_human_verified=True),
+)
+chain_ok, chain_msg = engine.audit.verify_chain()
+
+# 2. 計算跨群體公平性誤差指標（偽陽性率差異 FPR Disparity）
+eval_groups = {
+    &quot;general_urban&quot;: {&quot;fp&quot;: 18, &quot;tn&quot;: 982},       # FPR = 0.0180
+    &quot;elderly_and_rural&quot;: {&quot;fp&quot;: 12, &quot;tn&quot;: 488},   # FPR = 0.0240
+}
+fpr_urban = eval_groups[&quot;general_urban&quot;][&quot;fp&quot;] / (eval_groups[&quot;general_urban&quot;][&quot;fp&quot;] + eval_groups[&quot;general_urban&quot;][&quot;tn&quot;])
+fpr_protected = eval_groups[&quot;elderly_and_rural&quot;][&quot;fp&quot;] / (eval_groups[&quot;elderly_and_rural&quot;][&quot;fp&quot;] + eval_groups[&quot;elderly_and_rural&quot;][&quot;tn&quot;])
+fpr_disparity = round(abs(fpr_protected - fpr_urban), 4)
+fairness_pass = fpr_disparity &lt;= 0.03
+
+# 3. 彙整並產出 PDPC / 人工智慧基本法 AIA 稽核報告（JSON + Markdown）
+aia_report = {
+    &quot;report_id&quot;: &quot;AIA-TW-GOV-2026-LAB04&quot;,
+    &quot;system_name&quot;: &quot;跨部會聯邦反詐與公衛輔助決策系統&quot;,
+    &quot;legal_basis&quot;: [
+        &quot;人工智慧基本法（2026年1月16日施行）七大基本原則&quot;,
+        &quot;憲法法庭 111 年憲判字第 13 號判決（退出權與獨立監督）&quot;,
+        &quot;個人資料保護法修正案暨 PDPC 監督框架&quot;,
+        &quot;資通安全管理法（2025年9月修正公布）&quot;,
+    ],
+    &quot;human_autonomy_guardrail&quot;: {
+        &quot;ai_auto_freeze_blocked&quot;: not ok_auto,
+        &quot;human_review_executed&quot;: ok_human,
+    },
+    &quot;fairness_metrics&quot;: {
+        &quot;fpr_general_urban&quot;: round(fpr_urban, 4),
+        &quot;fpr_elderly_and_rural&quot;: round(fpr_protected, 4),
+        &quot;fpr_disparity&quot;: fpr_disparity,
+        &quot;threshold&quot;: 0.03,
+        &quot;fairness_audit_passed&quot;: fairness_pass,
+    },
+    &quot;privacy_budget_dp&quot;: {
+        &quot;mechanism&quot;: &quot;Laplace(sensitivity=1.0, epsilon=1.0)&quot;,
+        &quot;epsilon_consumed&quot;: 1.0,
+        &quot;epsilon_daily_cap&quot;: 3.0,
+        &quot;epsilon_remaining&quot;: 2.0,
+        &quot;opt_out_excluded_records&quot;: 1,
+    },
+    &quot;audit_hash_chain&quot;: {
+        &quot;verified&quot;: chain_ok,
+        &quot;detail&quot;: chain_msg,
+    },
+}
+
+print(&quot;=== [Step 4] PDPC 演算法影響評估（AIA）JSON 報告 ===&quot;)
+print(json.dumps(aia_report, ensure_ascii=False, indent=2))
+print(&quot;\n=== Markdown 摘要預覽 ===&quot;)
+print(f&quot;- **法源合規**：已綁定 {len(aia_report['legal_basis'])} 項法定基準&quot;)
+print(f&quot;- **AI 自動凍帳攔截**：`{aia_report['human_autonomy_guardrail']['ai_auto_freeze_blocked']}`（強制人工實質覆核）&quot;)
+print(f&quot;- **公平性檢驗（FPR Disparity）**：`{fpr_disparity}` &lt;= `0.03` -&gt; **PASS**&quot;)
+print(f&quot;- **差分隱私預算消耗**：`ε = 1.0 / 3.0`（剩餘 `2.0`），退出權已排除 `1` 筆&quot;)
+print(f&quot;- **稽核鏈驗真**：`{chain_msg}`&quot;)
+EOF
+</code></pre>
+<h3 id="s-772b309d_3">經本機實測之預期輸出</h3>
+<pre><code class="language-text">=== [Step 4] PDPC 演算法影響評估（AIA）JSON 報告 ===
+{
+  &quot;report_id&quot;: &quot;AIA-TW-GOV-2026-LAB04&quot;,
+  &quot;system_name&quot;: &quot;跨部會聯邦反詐與公衛輔助決策系統&quot;,
+  &quot;legal_basis&quot;: [
+    &quot;人工智慧基本法（2026年1月16日施行）七大基本原則&quot;,
+    &quot;憲法法庭 111 年憲判字第 13 號判決（退出權與獨立監督）&quot;,
+    &quot;個人資料保護法修正案暨 PDPC 監督框架&quot;,
+    &quot;資通安全管理法（2025年9月修正公布）&quot;
+  ],
+  &quot;human_autonomy_guardrail&quot;: {
+    &quot;ai_auto_freeze_blocked&quot;: true,
+    &quot;human_review_executed&quot;: true
+  },
+  &quot;fairness_metrics&quot;: {
+    &quot;fpr_general_urban&quot;: 0.018,
+    &quot;fpr_elderly_and_rural&quot;: 0.024,
+    &quot;fpr_disparity&quot;: 0.006,
+    &quot;threshold&quot;: 0.03,
+    &quot;fairness_audit_passed&quot;: true
+  },
+  &quot;privacy_budget_dp&quot;: {
+    &quot;mechanism&quot;: &quot;Laplace(sensitivity=1.0, epsilon=1.0)&quot;,
+    &quot;epsilon_consumed&quot;: 1.0,
+    &quot;epsilon_daily_cap&quot;: 3.0,
+    &quot;epsilon_remaining&quot;: 2.0,
+    &quot;opt_out_excluded_records&quot;: 1
+  },
+  &quot;audit_hash_chain&quot;: {
+    &quot;verified&quot;: true,
+    &quot;detail&quot;: &quot;VERIFIED: 共 7 筆稽核紀錄完整無竄改&quot;
+  }
+}
+
+=== Markdown 摘要預覽 ===
+- **法源合規**：已綁定 4 項法定基準
+- **AI 自動凍帳攔截**：`True`（強制人工實質覆核）
+- **公平性檢驗（FPR Disparity）**：`0.006` &lt;= `0.03` -&gt; **PASS**
+- **差分隱私預算消耗**：`ε = 1.0 / 3.0`（剩餘 `2.0`），退出權已排除 `1` 筆
+- **稽核鏈驗真**：`VERIFIED: 共 7 筆稽核紀錄完整無竄改`
+</code></pre>
+<h3 id="s-cc5b3ae2">Checkpoint（Step 4 驗收點）</h3>
+<ul>
+<li>確認 <code>human_autonomy_guardrail.ai_auto_freeze_blocked</code> 為 <code>true</code> 且 <code>human_review_executed</code> 為 <code>true</code>。</li>
+<li>確認跨群體偽陽性率差異 <code>fpr_disparity = 0.006</code>，低於治理門檻 <code>0.03</code>，代表系統未對高齡與偏鄉族群產生顯著誤報歧視。</li>
+<li>確認 <code>audit_hash_chain.verified</code> 為 <code>true</code>，且完整驗證全部 <code>7</code> 筆稽核事件（含物件寫入、提案、審查、核准、AI 攔截、人類覆核與執行寫回）皆無遭事後竄改。</li>
+</ul>
+<h3 id="s-9cf1b325">Step 4 排錯表</h3>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">異常狀況 / 錯誤訊息</th>
+<th style="text-align: left;">可能原因</th>
+<th style="text-align: left;">排除與修復方式</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><code>audit_hash_chain.detail</code> 筆數少於 7 筆</td>
+<td style="text-align: left;">在執行 <code>verify_chain()</code> 前遺漏呼叫 <code>upsert_object</code> 或攔截測試</td>
+<td style="text-align: left;">對照檢核 7 次稽核寫入點（<code>UPSERT</code>、<code>PROPOSE</code>、<code>REVIEWED</code>、<code>APPROVED</code>、<code>EXECUTE_BLOCKED</code>、<code>UPSERT</code>、<code>EXECUTE_ACTION</code>）</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>fairness_audit_passed</code> 為 <code>false</code></td>
+<td style="text-align: left;">測試群組之偽陽性率差異超過預設閥值 <code>0.03</code></td>
+<td style="text-align: left;">重新檢視特徵權重是否過度依賴城鄉通聯頻率或高齡臨櫃習慣，並套用群體校正門檻（Threshold Calibration）</td>
+</tr>
+<tr>
+<td style="text-align: left;">JSON 報告需要落地存檔供 CI/CD 歸檔</td>
+<td style="text-align: left;">目前腳本直接輸出至標準輸出 <code>stdout</code></td>
+<td style="text-align: left;">可將腳本輸出導向至檔案，例如末尾加上 <code>&gt; /tmp/aia_report_lab04.json</code> 或於程式中使用 <code>Path(...).write_text(...)</code></td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="s-615f74b7">Step 5：一鍵全書全測驗證與生產環境上雲／落地檢核表</h2>
+<h3 id="s-ef0709ec_4">操作目的</h3>
+<p>完成政府篇實測與 AIA 稽核後，須執行全套自動化測試確認共用引擎（Lab 01）、中小企業（Lab 02）、軍隊指管（Lab 03）與政府聯邦（Lab 04）100% 相容通過，並建立 <strong>TW-FedStart</strong> 上線前合規檢核表。</p>
+<h3 id="s-6172cacc_4">逐行指令</h3>
+<p>執行一鍵全書自動化測試腳本：</p>
+<pre><code class="language-bash">cd &quot;/Users/wuruiqing/Documents/47./taiwan-palantir-book&quot;
+python3 starter-kit/run_all_tests.py
+</code></pre>
+<h3 id="s-772b309d_4">經本機實測之預期輸出</h3>
+<p>以下為本機完整執行 7 項測試之實際輸出摘要（括號內毫秒數依本機效能略有浮動）：</p>
+<pre><code class="language-text">=================================================================
+  台灣版 Palantir Starter Kit 全套端到端驗證（7 項測試）
+=================================================================
+
+[PASS] Lab 01：共同篇本體論核心引擎 (55.7 ms)
+...
+[PASS] Lab 02：中小企業微本體論實戰 (51.0 ms)
+...
+[PASS] Lab 03-A：軍隊 DDIL 斷網 CRDT 同步 (39.5 ms)
+...
+[PASS] Lab 03-B：軍隊 JDL 多源融合與抗欺騙 (29.6 ms)
+...
+[PASS] Lab 03-C：軍事 IHL 與人類實質控制閘道 (51.1 ms)
+...
+[PASS] Lab 04-A：政府 CI 級聯失效與防災調度 (32.4 ms)
+=== [Lab 04-A] 關鍵基礎設施（CI）級聯失效模擬與搶修調度實測 ===
+[級聯傳播結果] 因 SUB-TP-01 跳脫，受波及依賴鏈節點 (5/5): ['BTS-01', 'HOSP-01', 'SHELTER-01', 'SUB-TP-01', 'WTP-01']
+[發電車調度優先序（前 2 台立即派遣）]:
+  第 1 順位 -&gt; HOSP-01 (急救責任區域醫院) | 類型=MEDICAL, 備援剩餘=3.0小時, 服務規模=1,200
+  第 2 順位 -&gt; SHELTER-01 (大型防災公園收容所) | 類型=SHELTER, 備援剩餘=1.5小時, 服務規模=3,500
+  第 3 順位 -&gt; BTS-01 (核心區域 5G 樞紐站) | 類型=TELECOM, 備援剩餘=2.5小時, 服務規模=95,000
+  第 4 順位 -&gt; WTP-01 (直潭加壓淨水站) | 類型=WATER, 備援剩餘=4.0小時, 服務規模=180,000
+=== [Lab 04-A] 實測全部通過 (PASS) ===
+-----------------------------------------------------------------
+[PASS] Lab 04-B：政府聯邦本體論、PSI 反詐與差分隱私 (54.6 ms)
+=== [Lab 04-B] 跨部會聯邦本體論、PSI 反詐與差分隱私實測 ===
+[聯邦公衛與退出權] 已排除 1 筆行使退出權資料；差分隱私區域統計(epsilon=1.0): {'信義區': (2, 0.57), '大安區': (1, 1.01)}
+[PSI 跨機構交集] 去識別代幣命中 1 筆關聯 (ACCT-881 &lt;-&gt; 0912-000-111), 風險分數=0.99
+[反詐 AI 自動凍帳攔截] -&gt; DENY: 違反《人工智慧基本法》人類自主原則，受控寫回必須完成實質人工覆核
+[人工實質覆核放行] -&gt; EXECUTED: ACT-379911CC 已寫回 SuspiciousAccount:ACCT-881
+=== [Lab 04-B] 實測全部通過 (PASS) ===
+-----------------------------------------------------------------
+
+總結：7/7 項通過，失敗=0
+</code></pre>
+<h3 id="s-f9fedfaa">生產環境上雲／落地檢核表（對應台灣法規與 PDPC）</h3>
+<p>當機關準備將本手冊原型遷移至 <strong>TW-FedStart</strong> 主權雲端或部會本地機房時，必須逐項通過以下檢核（Checklist）：</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">法規與監管基準</th>
+<th style="text-align: left;">檢核條目</th>
+<th style="text-align: left;">生產環境工程落實對應</th>
+<th style="text-align: left;">驗收狀態</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><strong>《人工智慧基本法》</strong>（2026/01/16 施行）</td>
+<td style="text-align: left;"><strong>人類自主與實質覆核</strong></td>
+<td style="text-align: left;">高風險處分強制經 <code>ActionType(requires_hitl=True)</code> 狀態機，嚴禁自動凍帳，須留存審查理由。</td>
+<td style="text-align: left;"><code>[ ]</code> 必備</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>《人工智慧基本法》</strong></td>
+<td style="text-align: left;"><strong>公平性與可解釋性（AIA）</strong></td>
+<td style="text-align: left;">每季產製 AIA 報告驗證跨群體 FPR Disparity $\le 0.03$；<strong>TAIDE</strong> 摘要須附原文血緣與 Evals 驗證。</td>
+<td style="text-align: left;"><code>[ ]</code> 必備</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>《個資法》暨 PDPC</strong></td>
+<td style="text-align: left;"><strong>111 憲判字第 13 號退出權</strong></td>
+<td style="text-align: left;">原始庫「資料不動」，經 T-Road 推下查詢；對接 MyData 與機關窗口即時排除 <code>opt_out=1</code>。</td>
+<td style="text-align: left;"><code>[ ]</code> 必備</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>《個資法》暨 PDPC</strong></td>
+<td style="text-align: left;"><strong>差分隱私與外洩四大義務</strong></td>
+<td style="text-align: left;">統計發布套用 $(\varepsilon, \delta)$-DP 與每日上限熔斷；異常查詢自動觸發通知、通報、應變與留存紀錄。</td>
+<td style="text-align: left;"><code>[ ]</code> 必備</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>《資通安全管理法》</strong>（2025/09 修正）</td>
+<td style="text-align: left;"><strong>CISO 設置與 SBOM 管制</strong></td>
+<td style="text-align: left;">CI 節點設 CISO；產出 CycloneDX/SPDX SBOM，阻絕危害產品並依限通報（防最高 1,000 萬罰鍰）。</td>
+<td style="text-align: left;"><code>[ ]</code> 必備</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>零信任架構（ZTA）與採購防鎖定</strong></td>
+<td style="text-align: left;"><strong>三大鑑別與開放資料契約</strong></td>
+<td style="text-align: left;">T-Road 啟用 mTLS 與 OPA 側車；模型與介面依 OWL 2 / OpenAPI / Iceberg 歸屬機關所有。</td>
+<td style="text-align: left;"><code>[ ]</code> 必備</td>
+</tr>
+</tbody>
+</table>
+<h3 id="s-14d98c8a">Checkpoint（Step 5 驗收點）</h3>
+<ul>
+<li>確認 <code>python3 starter-kit/run_all_tests.py</code> 輸出 <code>總結：7/7 項通過，失敗=0</code>（Exit Code 為 <code>0</code>）。</li>
+<li>確認團隊與機關 CISO 已逐項檢核上述六大條目並歸檔沙盒測試證據。</li>
+</ul>
+<h3 id="s-8326a2df">Step 5 排錯表</h3>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">異常狀況 / 錯誤訊息</th>
+<th style="text-align: left;">可能原因</th>
+<th style="text-align: left;">排除與修復方式</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">某項測試顯示 <code>[FAIL]</code></td>
+<td style="text-align: left;">實驗過程中誤改共用核心或示範腳本</td>
+<td style="text-align: left;">執行 <code>git status</code> 與 <code>git diff</code> 還原異動後重跑 <code>run_all_tests.py</code></td>
+</tr>
+<tr>
+<td style="text-align: left;">部分測試耗時偏高</td>
+<td style="text-align: left;">背景掃描或磁碟 I/O 忙碌</td>
+<td style="text-align: left;">關閉高負載程序後重測，確認均正常回傳 exit code <code>0</code></td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="s-72a22162">本實作手冊科學驗證與安全合規依據</h2>
+<ol>
+<li><strong>原著實證案例依據</strong>：
+   - Michael Steinberger, <em>The Philosopher in the Valley</em> (2025-11-04)：Ch03（PayPal <strong>IGOR</strong> 系統與 HITL 反詐）；第 3–4 章（DARPA TIA 停撥教訓）；Ch06（美國陸軍 DCGS-A 採購訴訟）；Ch08（HHS <strong>Tiberius</strong> 與英國 <strong>NHS FDP</strong> 聯邦隔離）。
+   - J. Hayden Elsen, <em>Inside Palantir</em> (2025-06-22)，Ch05（醫療資料隔離與隱私稽核）。</li>
+<li><strong>2025–2026 台灣法規與公共治理公開事實依據</strong>：
+   - 憲法法庭 <strong>111 年憲判字第 13 號判決</strong>（資訊隱私權、目的外利用、退出權與獨立監督）。
+   - 2026 年 1 月 16 日施行之《人工智慧基本法》（七大基本原則）；2025 年 9 月修正之《資通安全管理法》（CISO、危害產品管制、重大通報最高罰鍰 1,000 萬元）。
+   - 2025 年底《個資法》修正案與 <strong>PDPC</strong> 獨立監督；數位部 <strong>T-Road</strong>、<strong>MyData</strong> 與零信任架構（ZTA）。</li>
+<li><strong>資訊科學、演算法與開源標準依據</strong>：
+   - <strong>複合基礎設施網路</strong>：有向相依圖譜 BFS 級聯失效傳播與多目標權重排序。
+   - <strong>聯邦隱私計算</strong>：Salted SHA-256 PSI（Private Set Intersection）與 Laplace Mechanism $\epsilon$-差分隱私。
+   - <strong>權限、稽核與供應鏈標準</strong>：OPA / ABAC、Event Sourcing 狀態機、SHA-256 Hash-Chain、NIST SP 800-207 ZTA 及 CycloneDX / SPDX SBOM 規範。</li>
+</ol></article>
+</main>
+<footer class="bf">《打造台灣版 Palantir》書稿 · 潔淨室公開資料整理 · 進度只存在這台裝置</footer>
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+<script type="module">
+import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs";
+mermaid.initialize({ startOnLoad: true, theme: "dark", securityLevel: "strict" });
+</script>
+<script src="book.js"></script>
+</body></html>

@@ -1,0 +1,39 @@
+{
+  "orders": [
+    {"order_id": "ORD-2612-001", "customer": "台中精機協作廠", "product_id": "ASM-VALVE-500", "qty": 400, "unit_price_twd": 2800, "due_day": 5, "status": "SCHEDULED", "machine_id": "CNC-01"},
+    {"order_id": "ORD-2612-002", "customer": "德商自動化Tier1", "product_id": "ASM-VALVE-500", "qty": 500, "unit_price_twd": 3200, "due_day": 4, "status": "RUSH_PENDING", "machine_id": "UNASSIGNED"}
+  ],
+  "bom": [
+    {"parent_id": "ASM-VALVE-500", "child_id": "SUB-BODY-01", "qty_per_parent": 1},
+    {"parent_id": "ASM-VALVE-500", "child_id": "MAT-SEAL-VITON", "qty_per_parent": 2},
+    {"parent_id": "SUB-BODY-01", "child_id": "RAW-AL6061-ROD", "qty_per_parent": 1},
+    {"parent_id": "SUB-BODY-01", "child_id": "MAT-BOLT-M6", "qty_per_parent": 4}
+  ],
+  "inventory": [
+    {"item_id": "RAW-AL6061-ROD", "name": "6061航太鋁棒", "stock": 620, "unit_cost_twd": 450, "lead_time_days": 3},
+    {"item_id": "MAT-BOLT-M6", "name": "SUS316內六角螺絲", "stock": 4000, "unit_cost_twd": 12, "lead_time_days": 2},
+    {"item_id": "MAT-SEAL-VITON", "name": "氟橡膠耐油油封", "stock": 1200, "unit_cost_twd": 95, "lead_time_days": 6}
+  ],
+  "machines": [
+    {"machine_id": "CNC-01", "daily_capacity": 120, "overtime_capacity": 160, "tool_wear_pct": 68, "overtime_cost_per_day": 8500},
+    {"machine_id": "CNC-02", "daily_capacity": 100, "overtime_capacity": 140, "tool_wear_pct": 35, "overtime_cost_per_day": 7800}
+  ],
+  "maintenance_kb": [
+    {
+      "ticket_id": "WO-2025-089",
+      "machine_id": "CNC-01",
+      "symptom": "AL6061 閥體內孔真圓度超差與高頻振刀",
+      "root_cause": "主軸冷卻液流量不足加上刀具磨耗超過 75%",
+      "resolution": "先更換 W-CARB-08 精搪刀片並將主軸轉速降 12%、進給維持 0.08mm/rev",
+      "author": "陳老師傅 (28年年資)"
+    },
+    {
+      "ticket_id": "WO-2026-014",
+      "machine_id": "CNC-02",
+      "symptom": "氟橡膠油封壓配後表面微裂",
+      "root_cause": "批次固化溫度偏高且夾治具導角毛邊未除",
+      "resolution": "夾治具 R0.3 倒角拋光並改採潤滑治具慢速壓配",
+      "author": "林課長 (品保)"
+    }
+  ]
+}

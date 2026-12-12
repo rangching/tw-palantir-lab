@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>制度配套決定成敗——政府採購、數位主權與公民監督｜台灣版 Palantir 自學地圖</title>
+<link rel="stylesheet" href="book.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+</head><body data-slug="ch14" data-kind="read">
+<header class="bh"><a class="back" href="../index.html#/track/gov">← 回到臺灣政府篇</a><span class="bt">Ch14</span></header>
+<main class="doc">
+<aside class="toc"><div class="toch">本篇段落</div><ol><li><a href="#s-87d4ec6c">一、《政府採購法》結構突圍：從 DCGS-A 訴訟學到的改革課</a></li><li><a href="#s-0191d6a8">二、打造「台灣版 FedStart（TW-FedStart）」雲端合規加速器</a></li><li><a href="#s-2e28cd77">三、民主監督與演算法透明：避免「老大哥」反噬的制度護欄</a></li><li><a href="#s-00afed14">四、主權不只是硬體自製，更是「制度的自我修復力」</a></li><li><a href="#s-7a21c5aa">本篇科學驗證與參考依據</a></li></ol><button id="markRead" class="primary">標記讀完 +20 XP</button></aside>
+<article><h1 id="s-50a54825">Ch14：制度配套決定成敗——政府採購、數位主權與公民監督</h1>
+<blockquote>
+<p><strong>導讀提要</strong>
+就算我們擁有最精良的聯邦本體論與開源技術棧，只要政府依然沿用「寫死厚重規格書、按人月計價、一次結案驗收」的傳統《政府採購法》實務，台灣最終買到的只會是另一座昂貴且無法維運的「數位蚊子館」。本篇剖析 Palantir 在 2016 年控告美國陸軍 <strong>DCGS-A</strong> 的歷史性訴訟如何顛覆美國國防軟體採購規則，提出適合台灣的「沙盒驗證先導＋核心開源標準＋價值里程碑」採購改革；接著借鑑 <strong>Rubix</strong> 與 <strong>FedStart</strong> 原理，設計由數位部資安署與國家算力共同托底的「台灣版 FedStart（TW-FedStart）」雲端合規加速器；最後依據 2026 年施行的《人工智慧基本法》與 PDPC 框架，建構具民主正當性的演算法影響評估（AIA）與跨院際外部稽核制度。</p>
+</blockquote>
+<hr />
+<h2 id="s-87d4ec6c">一、《政府採購法》結構突圍：從 DCGS-A 訴訟學到的改革課</h2>
+<p>2007 年起，美國陸軍在阿富汗與伊拉克戰場上全面配發一套名為 <strong>DCGS-A（分散式通用地面系統—陸軍版，俗稱 D-sigs）</strong> 的戰場情報軟體。這套系統由洛克希德·馬丁（Lockheed Martin）、雷神（Raytheon）與諾斯羅普·格魯曼（Northrop Grumman）三大傳統國防巨頭聯手打造，耗費數十億美元納稅人公帑，結果卻是一場災難。</p>
+<p>《The Philosopher in the Valley》第六章詳細記錄了前線官兵的絕望：D-sigs 介面極度繁瑣、需要漫長訓練、頻繁當機，且無法在斷網的前哨基地順暢運作；只要檔案中有人名拼錯一個字元，系統就無法關聯同一名目標；更荒謬的是，系統不穩定到逼迫駐伊拉克情報分析員必須把所有資料備份在本地（這也間接為 2010 年切爾西／布萊德利·曼寧向維基解密外洩超過七十萬份文件埋下結構性漏洞）。當時在阿富汗南部的美國陸戰隊第 7 團第 2 營（被稱為「被遺忘的營」）營長彼得·狄克森（Peter Dixon）痛陳：「我們只有拼湊出來的 Word 檔與 PowerPoint 交接，推開民宅大門前根本不知道前一批部隊在這裡遇到的是槍火還是熱茶——我們正在用鮮血反覆購買相同的教訓。」</p>
+<p>然而，當陸軍第五史崔克戰鬥旅旅長哈利·唐納（Harry Tunnell）與時任駐阿富汗美軍情報主管麥可·佛林（Michael Flynn）親自實測 Palantir Gotham，發現兩個二十出頭、沒拿過槍的年輕工程師用商用筆記型電腦在幾小時內解出軍方分析師苦戰數日無解的土製炸彈（IED）資金網路時，五角大廈高層卻連續駁回了近三十份來自戰地的緊急採購申請。甚至在 2015 年底，陸軍宣布淘汰舊版 D-sigs 並啟動第二階段（Increment 2）招標時，竟然刻意在招標書中明定「僅接受從頭客製開發的系統」，直接將早已在戰場驗證成功的商業現貨軟體（COTS）排除在投標資格之外。</p>
+<p>這逼出了科技史上最著名的一場官司：2016 年 6 月，Palantir 依美國 1994 年《聯邦採購精簡法》（FASA）第 2377 條「聯邦機關必須優先評估商業現貨或非開發性項目」之規定，向美國聯邦索賠法院（U.S. Court of Federal Claims）控告美國陸軍。四個月後，主審法官 <strong>瑪麗安·布蘭克·霍恩（Marian Blank Horn）</strong> 做出震撼華府的判決：裁定陸軍「恣意且任性（arbitrarily and capriciously）」設計排他性招標規範，違法拒絕評估商業可行方案，正式核發永久禁制令，迫使美軍徹底打開商業創新軟體進入核心作戰系統的大門（這場勝利亦間接啟發了包含馬特·格林等前 Palantir 工程師創辦國防新創 Anduril）。</p>
+<h3 id="s-13b33886">台灣政府軟體採購的四大病灶</h3>
+<p>反觀台灣公部門與國防資訊採購，至今仍普遍受困於四個與當年美國陸軍極為相似的結構性病灶：</p>
+<ol>
+<li><strong>「預言未來式」固定規格書（Waterfall RFP）</strong>：承辦人員在專案動工前就必須寫死數百頁功能清單（SRS），彷彿公務員能精準預測三年後 AI 模型與跨部會資料欄位的演變。一旦簽約，廠商便照表交差、拒絕隨實戰需求敏捷調整。</li>
+<li><strong>「人月計價」激勵低效率</strong>：傳統資訊委外以「資深工程師幾人月、初階工程師幾人月」估算標金，獎勵「堆人頭寫冗長客製程式碼」，而非獎勵「用成熟模組與本體論在最短時間解決決策痛點」。</li>
+<li><strong>「最低標或表面評選」導致劣幣驅逐良幣</strong>：真正具備資料科學與零信任架構能力的軟體團隊往往在僵化的價格比評中出局，最後得標的是擅長寫標書與公關維護的傳統系統整合商（SI），拿到標案後再層層轉包。</li>
+<li><strong>「一次性結案驗收」造成維運斷層與測試場亂象</strong>：驗收尾款付清之日，往往就是系統停止進化之時。尤其到了 2026 年底，立法院審查 116 年度國防與數位預算時，朝野立委即高度質疑部分新興無人載具與軟體專案「缺乏客觀規格驗證標準」，警告莫讓軍方與公務機關淪為特定廠商消化預算的「免費測試場」。</li>
+</ol>
+<h3 id="s-72bf1800">採購改革方案：「沙盒驗證先導＋核心開源標準＋價值里程碑」</h3>
+<p>台灣無須修廢《政府採購法》全法，即可透過善用《政府採購法》第 22 條（研究發展、實驗或專業服務限制性招標）、第 52 條「最有利標」以及數位部推動之共同供應契約創新機制，建立三階段採購突圍路徑：</p>
+<ol>
+<li><strong>第一階段：5 天「真實髒資料」沙盒驗證（類 AIP Bootcamp 預審）</strong>：
+   廢除「只憑簡報與紙本建議書給分」的舊習。入圍第二階段的投標團隊，必須在具備去識別化代表性資料（或合成資料）的隔離沙盒環境中，於 <strong>5 個工作天內</strong>現場完成本體論建模、管線串接與決策動作原型。既能立即淘汰「簡報精美、實作空洞」的廠商，又能嚴格設立<strong>客觀量化驗收閘門（Acceptance Gate）</strong>，徹底杜絕「把公部門當測試場」的弊端。</li>
+<li><strong>第二階段：核心開源標準與 OSDK 資料契約強制解耦（防廠商鎖定）</strong>：
+   招標契約明文規定：<strong>資料模型（W3C OWL 2 / JSON Schema）、儲存格式（Apache Iceberg / Parquet）與應用程式介面（OpenAPI / OSDK 規範）之智慧財產權與規格定義歸機關所有</strong>，且不綁定單一廠商專有資料庫引擎。即使三年後更換維運團隊，政府也能帶著完整的本體論與歷史事件日誌無痛遷移，避免重演英國 NHS 擔心被單一商業平台長期綁架的焦慮。</li>
+<li><strong>第三階段：價值里程碑（Outcome-Based Milestones）與持續交付合約</strong>：
+   將合約拆分為「基礎底座導入（30%）」、「跨機關／前線操作人員真實採用率與任務壓縮指標達標（40%）」及「持續安全更新與模型準確率維運（30%）」，以實際治理效能而非程式碼行數作為撥款依據。</li>
+</ol>
+<hr />
+<h2 id="s-0191d6a8">二、打造「台灣版 FedStart（TW-FedStart）」雲端合規加速器</h2>
+<p>台灣並不缺優秀的軟體工程師與 AI 新創，但為什麼台灣資訊服務市場長期由少數大型傳統 SI 主導，新創公司幾乎打不進部會與國防核心系統？</p>
+<p>答案很殘酷：<strong>「資安合規門檻的規模經濟壁壘」</strong>。</p>
+<p>在 2025 年大修《資通安全管理法》與 2026 年零信任架構（ZTA）全面落實後，任何想接入政府 T-Road 或國防非涉密網路的軟體，都必須通過繁瑣的滲透測試、弱點掃描、系統安全等級評定、SBOM（軟體物料清單）供應鏈驗證與零信任三階段鑑別。一家只有 15 名工程師的台灣優秀 AI 新創（例如專攻水利淹水預測或製造業排程優化），光是要在公部門機房從頭搞定這套合規認證，往往就要耗費 18 到 24 個月以及數百萬元的顧問費，還沒見到客戶就被現金流壓垮。</p>
+<p>這正是 Palantir 在美國政府市場最具殺傷力的兩項基礎設施創新：<strong>Rubix</strong> 與 <strong>FedStart</strong>。</p>
+<ul>
+<li><strong>Rubix（意見一致型強化 Kubernetes 底層）</strong>：Palantir 將跨公有雲（AWS、Azure、GCP、OCI）、地端機房與氣隙（Air-gapped）環境的基礎設施標準化，透過強化的容器編排、強制加密傳輸、集中化秘密管理與即時合規監測，確保應用程式「一次撰寫、隨處安全部署」。</li>
+<li><strong>FedStart（合規即服務加速器）</strong>：Palantir 把自己已經通過美國聯邦最高安全認證（FedRAMP High 與國防部 DoD IL5/IL6）的 Rubix 容器環境與持續交付引擎（Apollo）包裝成「合規母艦」。第三方軟體新創只要把自己的微服務容器放進 FedStart 跑道上，就能直接<strong>繼承（Inherit）</strong>底層所有的網路隔離、身分認證、日誌稽核與資安認證，將政府系統上線週期從數年壓縮至數週到數月！</li>
+</ul>
+<h3 id="s-0e2a1523">台灣版 FedStart（TW-FedStart）架構設計</h3>
+<p>台灣完全有條件由<strong>數位發展部資安署</strong>制定標準，結合<strong>國研院國網中心（NCHC）國家算力基礎設施</strong>（如晶創計畫 Nano 5 等主權算力環境）與經過認證的本土主權雲，共同營運一套 <strong>TW-FedStart 國產可信容器底座</strong>：</p>
+<ol>
+<li><strong>預先認證的「零信任＋資安法」合規地基</strong>：
+   底座內建符合數位部零信任三大核心（身分鑑別、設備鑑別、信任推斷）的 mTLS 服務網格（Service Mesh）、OPA 策略側車（Sidecar）、T-Road 標準轉接頭、以及國科會繁體中文 <strong>TAIDE 主權模型推論 API</strong>。</li>
+<li><strong>自動化 SBOM 與容器供應鏈掃描閘道</strong>：
+   任何國內資服業者或國防新創想上架應用，只要將容器映像檔與 OCI 封裝包（例如搭配Ch15與附錄 B 介紹之 <strong>Zarf</strong> 工具鏈）提交至 TW-FedStart CI/CD 管線，系統自動產製並核驗 <strong>SBOM（CycloneDX / SPDX 格式）</strong>、驗證無「危害國家資通安全產品」及已知高風險漏洞（CVE）後，即自動獲得部署至政府試點沙盒的通行證。</li>
+<li><strong>「專注業務邏輯」的創新紅利</strong>：
+   水利新創只需寫好淹水預測演算法、醫療新創只需寫好急診排程模型、資安新創只需寫好異常流量探針，其餘高達 70% 的繁重身分認證、OPA 權限控制、稽核日誌留存與防駭隔離工作，全部由 TW-FedStart 底座統一接管。</li>
+</ol>
+<pre class="mermaid">flowchart TD
+    subgraph Startups[&quot;台灣軟體與 AI 新創開發端&quot;]
+        App1[&quot;防災決策應用容器&quot;]
+        App2[&quot;醫療排程模型容器&quot;]
+        App3[&quot;反詐圖譜分析容器&quot;]
+    end
+
+    subgraph Gate[&quot;TW-FedStart 自動化合規驗證閘道&quot;]
+        SBOM[&quot;SBOM 軟體物料清單產製與掃描&quot;]
+        SecCheck[&quot;資安法禁用產品與 CVE 漏洞檢查&quot;]
+        Sign[&quot;OCI 容器密碼學簽章認證&quot;]
+    end
+
+    subgraph Base[&quot;TW-FedStart 國產可信容器底座 (Rubix 原理)&quot;]
+        K8s[&quot;強化版 Kubernetes / K3s 分散式叢集&quot;]
+        Mesh[&quot;零信任 mTLS 網格與 OPA 強制側車&quot;]
+        TAIDE[&quot;TAIDE 主權 AI 與國家算力介面&quot;]
+        TRoadGW[&quot;T-Road 與 MyData 標準化轉接閘道&quot;]
+    end
+
+    App1 --&gt; SBOM
+    App2 --&gt; SBOM
+    App3 --&gt; SBOM
+    SBOM --&gt; SecCheck
+    SecCheck --&gt; Sign
+    Sign --&gt;|&quot;數週內繼承合規認證部署&quot;| K8s
+    K8s --- Mesh
+    Mesh --- TAIDE
+    Mesh --- TRoadGW
+</pre>
+
+<hr />
+<h2 id="s-2e28cd77">三、民主監督與演算法透明：避免「老大哥」反噬的制度護欄</h2>
+<p>在政府數位轉型史上，技術做得越好，如果欠缺民主問責與外部監督，引發的公民反撲往往越劇烈。</p>
+<p>《The Philosopher in the Valley》揭示了 Palantir 歷經的兩次深刻信譽危機：第一是 2012 至 2018 年間與紐奧良市政府秘密合作「預測警務（Predictive Policing）」，市民與市議會長年被蒙在鼓裡，事後當地犯罪分析師傑夫·亞瑟（Jeff Asher）更質疑犯罪率下降究竟應歸功於軟體還是其他社會政策，最終導致計畫在輿論砲火中中止；第二則是 2016 年美國勞工部指控 Palantir 的履歷篩選流程對亞裔申請人存在系統性偏見（2017 年和解），這起事件殘酷地提醒了科技界：即使是一家標榜由哲學博士領導的公司，若缺乏對模型與規則的常態化公平性審計，同樣會重演演算法歧視。</p>
+<p>台灣在 2026 年 1 月 16 日正式施行的<strong>《人工智慧基本法》</strong>（主管機關：國科會），結合數位發展部橫向訂定的 AI 風險分類框架（各目的事業主管機關擁有至 2028 年的 2 年調適期），以及獨立機關<strong>個人資料保護委員會（PDPC）</strong>，正好為這套聯邦決策系統提供了堅實的民主制衡工具。</p>
+<p>我們主張在台灣政府聯邦本體論的部署規範中，強制嵌入三項公民監督機制：</p>
+<h3 id="s-fc75a267">1. 公部門高風險 AI 系統強制公開登記與演算法影響評估（AIA）</h3>
+<p>凡屬於政府機關使用於「影響民眾重大權益、人身自由、社福補助資格、警政治安預警、金融帳戶警示或醫療資源分配」的高風險本體論模型與 AIP 決策工具，在上線前<strong>必須</strong>向數位部與 PDPC 完成強制登記（在不洩漏國防或偵查機敏參數的前提下，公開系統名稱、適用法源、本體論物件範圍、訓練資料來源與人類覆核機制），並發布定期更新的<strong>演算法影響評估（Algorithmic Impact Assessment, AIA）</strong>報告。</p>
+<p>AIA 報告須包含量化檢驗指標：
+- <strong>跨群體公平性測試</strong>：檢驗模型在不同年齡、性別、居住縣市（城鄉／偏鄉原鄉）、社經與族群特徵下的偽陽性率（False Positive Rate）與偽陰性率差異，落實《人工智慧基本法》「公平與不歧視」原則。
+- <strong>可解釋性與幻覺抑止評估（Evals）</strong>：涉及繁體中文大型語言模型（如 TAIDE 或封閉環境大模型）進行公文或情資摘要時，必須揭露事實查核準確率（對應 AIP Evals 持續測試機制），並強制附上「原始引用文件段落超連結」，禁止無來源憑據的生成式結論直接進入行政處分流程。</p>
+<h3 id="s-38fa0f0d">2. 公民申訴權與實質人工覆核機制（Meaningful Human Review）</h3>
+<p>依據《人工智慧基本法》「人類自主」與「問責」原則，凡由聯邦本體論輔助產生、對人民權利義務造成實質影響之行政行為：
+- <strong>告知義務</strong>：機關應於通知中載明本案曾使用輔助決策系統及該系統提供之關鍵影響因子摘要。
+- <strong>反對全自動決定權與實質覆核</strong>：公民有權要求「由具備專業判斷權限且未參與系統開發之自然人公務員」進行重新審查；若覆核人員只會機械式點擊「同意系統建議（Rubber-stamping）」，則視為無效覆核。在系統介面設計上，可透過隨機抽樣注入「反例校準題」或強制審查者填寫結構化判斷理由，確保人類在環（HITL）發揮實質把關作用。</p>
+<h3 id="s-2db18b89">3. 跨院際「獨立外部稽核儀表板（Independent Oversight Dashboard）」</h3>
+<p>與其等到媒體爆料或國會質詢才被動調閱公文，不如利用聯邦本體論本身產生的「不可竄改資料血緣與事件日誌」，建置一個唯讀（Read-Only）、去敏且即時的<strong>外部稽核儀表板</strong>，分級開放予以下監督主體：
+- <strong>PDPC 與各部會資安長（CISO）</strong>：即時監控跨部會 T-Road 查詢量異常波峰、OPA 拒絕率（Denied Requests）趨勢、個人退出權（Opt-out）執行成功率，以及高風險欄位存取紀錄。
+- <strong>監察院與立法院（預算／法制監督）</strong>：檢視各部會平台之真實活躍使用者數、決策週期縮短成效、與採購價值里程碑達成率，徹底讓「數位蚊子館」無所遁形。
+- <strong>公民與民間技術社群（Civic Tech）</strong>：公開去敏後之系統登記清單、AIA 年度審計摘要與開源本體論介面規範（如 g0v 零時政府社群或資安學者可對開源契約提出同儕審查）。</p>
+<pre class="mermaid">flowchart LR
+    subgraph PreDeploy[&quot;上線前治理閘道&quot;]
+        Reg[&quot;高風險 AI 系統強制登記&quot;]
+        AIA[&quot;演算法影響評估 (AIA 偏誤與隱私測試)&quot;]
+    end
+
+    subgraph Runtime[&quot;運行中問責與人類覆核&quot;]
+        OPA[&quot;OPA 目的限制與最小必要執行&quot;]
+        HITL[&quot;實質人工覆核 (附判斷理由與資料血緣)&quot;]
+        Appeal[&quot;公民告知與複查申訴單一窗口&quot;]
+    end
+
+    subgraph Oversight[&quot;跨院際獨立外部稽核儀表板&quot;]
+        PDPC[&quot;PDPC 與資安署 (合規與外洩監控)&quot;]
+        Legis[&quot;立法院與監察院 (採購效益與預算監督)&quot;]
+        Public[&quot;民間專家與公民社會 (開源標準與 AIA 公開檢視)&quot;]
+    end
+
+    Reg --&gt; AIA
+    AIA --&gt; OPA
+    OPA --&gt; HITL
+    HITL --&gt; Appeal
+    OPA -.-&gt;|&quot;不可竄改稽核日誌&quot;| PDPC
+    HITL -.-&gt;|&quot;覆核比率與異常指標&quot;| Legis
+    AIA -.-&gt;|&quot;去敏評估報告與模型清冊&quot;| Public
+</pre>
+
+<hr />
+<h2 id="s-00afed14">四、主權不只是硬體自製，更是「制度的自我修復力」</h2>
+<p>在半導體製造領域，台灣以「護國神山」建立了全球無可取代的硬體主權；但在數位治理與國防軟體領域，真正決定國家安全的，從來不只是機房裡買了多少顆最先進的 GPU，而是<strong>我們有沒有能力設計出一套「採購選得出良幣、新創進得來生態、系統出錯抓得到、公民權利守得住」的制度架構</strong>。</p>
+<p>從 2016 年美國法院對 DCGS-A 的判決，到 2026 年台灣《人工智慧基本法》與新《資通安全管理法》的全面到位，所有法制拼圖其實已經就緒。接下來欠缺的，是一個把這些法制轉化為工程實踐的三年執行藍圖。</p>
+<hr />
+<h2 id="s-7a21c5aa">本篇科學驗證與參考依據</h2>
+<ol>
+<li><strong>原著案例來源</strong>：
+   - Michael Steinberger, <em>The Philosopher in the Valley</em> (2025-11-04)：Ch04（New Orleans 預測警務爭議與 Jeff Asher 分析）；Ch06（美國陸軍 <strong>DCGS-A</strong> 戰場失靈、5th Stryker 旅 Harry Tunnell、陸戰隊 2/7 營 Peter Dixon、2016 年 Palantir 依 FASA § 2377 提起訴訟，以及聯邦索賠法院法官 <strong>Marian Blank Horn</strong> 判決陸軍「恣意且任性」違法排除商業現貨之經典案例）；Ch07（2016 年美國勞工部亞裔招募偏見指控與 2017 年和解）；Ch11與後記（Rubix / FedStart 與商業化擴張脈絡）。</li>
+<li><strong>2025–2026 公開事實與台灣法規來源</strong>：
+   - 《政府採購法》第 22 條、第 52 條最有利標與創新採購規範；2026 年底立法院審查 116 年度國防預算對規格驗證標準與防範淪為廠商測試場之關注。
+   - 2026 年 1 月 16 日正式施行之《人工智慧基本法》（7 大基本原則、數位部風險分類框架與 2 年調適期至 2028 年）。
+   - 2025 年 9 月修正公布之《資通安全管理法》與 2026 年金管會／數位部零信任架構（ZTA）及 <strong>SBOM</strong> 軟體供應鏈安全要求。
+   - 2025 年底《個人資料保護法》修正案與 <strong>PDPC</strong> 獨立監督架構。
+   - 國研院國網中心（NCHC）主權算力設施（晶創計畫 Nano 5 等）與國科會 <strong>TAIDE</strong> 繁體中文主權模型。</li>
+<li><strong>資訊科學與開源標準依據</strong>：
+   - <strong>SBOM 標準</strong>：CycloneDX (OWASP) 與 SPDX (Linux Foundation / ISO/IEC 5962)。
+   - <strong>容器與雲原生隔離</strong>：Kubernetes / CNCF Service Mesh (mTLS)、Open Policy Agent (OPA)、OCI Image Specification 與 Zarf 氣隙封裝規範。
+   - <strong>演算法治理與公平性審計</strong>：Algorithmic Impact Assessment (AIA) 框架、Equalized Odds / Demographic Parity 公平性指標、NIST AI Risk Management Framework (AI RMF 1.0)。</li>
+</ol></article>
+</main>
+<footer class="bf">《打造台灣版 Palantir》書稿 · 潔淨室公開資料整理 · 進度只存在這台裝置</footer>
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+<script type="module">
+import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs";
+mermaid.initialize({ startOnLoad: true, theme: "dark", securityLevel: "strict" });
+</script>
+<script src="book.js"></script>
+</body></html>

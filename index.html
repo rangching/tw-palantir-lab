@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>台灣版 Palantir 自學地圖</title>
+<meta name="description" content="以技術總監與工程師能力為主的台灣版 Palantir 自學地圖：四大篇能力清單、非中國產製開源工具包、三機實作平台與入門影片課。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;600;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0d1317;--s1:#141c22;--s2:#1b252c;--line:#263239;--tx:#e7edf0;--tx2:#a3b3bc;--ac:#f2b84b;--ok:#5fd08e;--lock:#5d6b73;--sans:"Noto Sans TC","PingFang TC",system-ui,sans-serif;--mono:"JetBrains Mono",ui-monospace,Menlo,monospace;--ease:cubic-bezier(.22,1,.36,1)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.75 var(--sans);font-variant-numeric:tabular-nums}
+a{color:var(--ac)}
+button{font:inherit;color:inherit}
+.wrap{max-width:1180px;margin:0 auto;padding:0 1.4rem}
+header.top{position:sticky;top:0;z-index:20;background:rgba(13,19,23,.94);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+header.top .wrap{display:flex;align-items:center;gap:1.2rem;height:60px}
+.brand{font-weight:800;font-size:18px;text-decoration:none;color:var(--tx);white-space:nowrap}
+.brand b{color:var(--ac)}
+nav.main{display:flex;gap:.2rem;overflow-x:auto;scrollbar-width:none;flex:1}
+nav.main a{padding:.35rem .7rem;border-radius:6px;text-decoration:none;color:var(--tx2);white-space:nowrap;font-weight:600;font-size:15px}
+nav.main a.on,nav.main a:hover{color:var(--tx);background:var(--s2)}
+.xpchip{white-space:nowrap;font-weight:700;font-size:14px;color:var(--ac);text-decoration:none;padding:.3rem .7rem;border:1px solid var(--line);border-radius:999px}
+main{padding:2rem 0 4rem;min-height:70vh}
+h1{font-size:40px;line-height:1.25;margin:.4rem 0 .6rem;font-weight:800}
+h1 .hl{color:var(--ac)}
+h2{font-size:24px;margin:2.4rem 0 1rem;font-weight:800}
+h3{font-size:17px;margin:0 0 .3rem}
+.lead{color:var(--tx2);font-size:18px;max-width:36em;margin:0 0 1.2rem}
+.muted{color:var(--tx2)}
+.small{font-size:14px}
+.primary{display:inline-block;padding:.65rem 1.2rem;border:0;border-radius:8px;background:var(--ac);color:#1a1405;font-weight:800;text-decoration:none;cursor:pointer;transition:transform .16s var(--ease)}
+.primary:hover{transform:translateY(-1px)}
+.ghost{background:none;border:1px solid var(--line);border-radius:8px;padding:.45rem .8rem;cursor:pointer;color:var(--tx);text-decoration:none;font-weight:600;font-size:15px;transition:border-color .16s var(--ease)}
+.ghost:hover{border-color:var(--tx2)}
+/* hero */
+.hero{display:grid;gap:1.2rem}
+.stage{position:relative;border:1px solid var(--line);border-radius:12px;background:radial-gradient(120% 120% at 20% 0%,#16222a 0%,var(--bg) 70%);height:300px;overflow:hidden}
+.stage canvas{width:100%;height:100%;display:block;cursor:pointer}
+.stage .cap{position:absolute;left:1rem;bottom:.7rem;right:1rem;color:var(--tx2);font-size:14px;pointer-events:none}
+.stage .cap b{color:var(--ac)}
+/* track map */
+.tmap{display:grid;grid-template-columns:1.25fr 1fr 1fr 1fr;gap:1px;background:var(--line);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.tcard{background:var(--s1);padding:1.2rem 1.2rem 1.1rem;text-decoration:none;color:var(--tx);display:flex;flex-direction:column;gap:.5rem;transition:background .16s var(--ease)}
+.tcard:hover{background:var(--s2)}
+.tcard .row{display:flex;align-items:center;gap:.8rem}
+.tcard p{margin:0;color:var(--tx2);font-size:15px}
+.tcard.locked h3{color:var(--tx2)}
+.lockline{font-size:14px;color:var(--tx2)}
+.ring{flex:none}
+.ring circle{fill:none;stroke-width:6}
+.ring .bgc{stroke:var(--s2)}
+.ring .fg{stroke:var(--ac);stroke-linecap:round;transition:stroke-dashoffset .24s var(--ease)}
+.ring text{fill:var(--tx);font:700 14px var(--sans)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:1.2rem}
+.panel{background:var(--s1);border:1px solid var(--line);border-radius:12px;padding:1.2rem}
+.next h3{font-size:18px}
+.stat{display:flex;gap:2rem;flex-wrap:wrap}
+.stat div{min-width:7em}
+.stat b{display:block;font-size:24px}
+.bar{height:8px;background:var(--s2);border-radius:99px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--ac);transition:width .24s var(--ease)}
+/* track page */
+.crumb{color:var(--tx2);font-size:15px}
+.crumb a{color:var(--tx2)}
+.tabs{display:flex;gap:.2rem;border-bottom:1px solid var(--line);margin:1.6rem 0 1.2rem;overflow-x:auto}
+.tabs button{background:none;border:0;padding:.6rem 1rem;cursor:pointer;color:var(--tx2);font-weight:700;border-bottom:2px solid transparent;white-space:nowrap}
+.tabs button.on{color:var(--tx);border-bottom-color:var(--ac)}
+.skl{list-style:none;margin:0;padding:0}
+.skl li{display:grid;grid-template-columns:1fr auto;gap:.4rem 1.2rem;padding:1rem 0;border-bottom:1px solid var(--line)}
+.skl .meta{font-size:14px;color:var(--tx2)}
+.skl .meta a{color:var(--tx2)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;align-self:start}
+.seg button{background:none;border:0;padding:.35rem .7rem;cursor:pointer;color:var(--tx2);font-size:14px;font-weight:600}
+.seg button.on{background:var(--s2);color:var(--tx)}
+.seg button.on.lv2{background:var(--ok);color:#0b2416}
+.seg button.on.lv1{background:var(--ac);color:#1a1405}
+.deliver{margin:0;padding-left:1.2rem}
+.doclist{list-style:none;padding:0;margin:0}
+.doclist li{display:flex;justify-content:space-between;gap:1rem;padding:.7rem 0;border-bottom:1px solid var(--line);align-items:center}
+.doclist a{color:var(--tx);text-decoration:none;font-weight:600}
+.doclist a:hover{color:var(--ac)}
+.chk{color:var(--ok);font-weight:700;white-space:nowrap}
+.badges{display:flex;flex-wrap:wrap;gap:1rem}
+.badge{width:150px;text-align:center;padding:1rem .6rem;border:1px solid var(--line);border-radius:12px;background:var(--s1)}
+.badge .em{font-size:30px;line-height:1.2;filter:grayscale(1);opacity:.45}
+.badge.got .em{filter:none;opacity:1}
+.badge.got{border-color:var(--ac)}
+.badge b{display:block;font-size:15px}
+.badge span{font-size:14px;color:var(--tx2)}
+/* tools */
+.filters{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;margin-bottom:1rem}
+.filters select,.filters input[type=search]{background:var(--s1);color:var(--tx);border:1px solid var(--line);border-radius:8px;padding:.45rem .6rem;font:15px var(--sans)}
+.filters label{font-size:15px;color:var(--tx2);display:flex;gap:.3rem;align-items:center}
+.tgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.tool{background:var(--s1);padding:1rem 1.1rem;display:flex;flex-direction:column;gap:.35rem}
+.tool .hd{display:flex;justify-content:space-between;gap:.6rem;align-items:baseline}
+.tool .lic{font-size:14px;color:var(--tx2)}
+.tool p{margin:0;font-size:15px}
+.tool .links{display:flex;gap:.8rem;flex-wrap:wrap;font-size:14px;font-weight:600;margin-top:.2rem}
+.tool details{font-size:14px;color:var(--tx2)}
+.tool summary{cursor:pointer}
+.warn{color:var(--ac)}
+.tried{margin-left:auto;font-size:14px;color:var(--tx2);display:flex;gap:.3rem;align-items:center;cursor:pointer}
+.tried input{accent-color:var(--ok)}
+table.ex{width:100%;border-collapse:collapse;font-size:15px}
+table.ex th,table.ex td{text-align:left;padding:.55rem .6rem;border-bottom:1px solid var(--line);vertical-align:top}
+table.ex th{color:var(--tx2);font-weight:600}
+.tablewrap{overflow-x:auto}
+/* platform */
+.arch{width:100%;height:auto;display:block}
+.flow{list-style:none;padding:0;margin:0;counter-reset:f}
+.flow li{display:grid;grid-template-columns:2.2em 1fr auto;gap:.8rem;padding:.8rem 0;border-bottom:1px solid var(--line);align-items:center}
+.flow li::before{counter-increment:f;content:counter(f);width:2em;height:2em;border-radius:50%;display:grid;place-items:center;background:var(--s2);font-weight:700}
+.flow .host{font-size:14px;color:var(--tx2)}
+/* courses */
+.clist{list-style:none;padding:0;margin:0}
+.clist li{display:grid;grid-template-columns:3.2em 1fr 9em;gap:1rem;padding:.8rem 0;border-bottom:1px solid var(--line);align-items:center}
+.clist .no{font-weight:800;color:var(--tx2)}
+.status{font-size:14px;font-weight:700;padding:.1rem .55rem;border-radius:99px;border:1px solid var(--line);color:var(--tx2);white-space:nowrap}
+.status.building{color:var(--ac);border-color:var(--ac)}
+/* progress */
+.radar text{fill:var(--tx2);font:14px var(--sans)}
+.week{display:flex;gap:.5rem;align-items:flex-end;height:120px}
+.week div{flex:1;display:flex;flex-direction:column;align-items:center;gap:.3rem;font-size:14px;color:var(--tx2)}
+.week i{display:block;width:100%;background:var(--ac);border-radius:4px 4px 0 0;min-height:2px}
+footer{border-top:1px solid var(--line);color:var(--tx2);font-size:14px;padding:1.6rem 0;text-align:center}
+@media (max-width:900px){.tmap{grid-template-columns:1fr 1fr}.grid2{grid-template-columns:1fr}h1{font-size:30px}}
+@media (max-width:560px){.tmap{grid-template-columns:1fr}.clist li{grid-template-columns:2.6em 1fr}.clist li .status{grid-column:2}.brand .long,.xpchip .long{display:none}.stage{height:240px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <a class="brand" href="#/">TW<b>·</b>Palantir<span class="long"> 自學地圖</span></a>
+  <nav class="main" id="nav">
+    <a href="#/" data-r="home">地圖</a>
+    <a href="#/tools" data-r="tools">工具包</a>
+    <a href="#/platform" data-r="platform">平台路線</a>
+    <a href="#/courses" data-r="courses">課程</a>
+    <a href="#/book" data-r="book">書稿</a>
+    <a href="#/me" data-r="me">我的進度</a>
+  </nav>
+  <a class="xpchip" id="xpchip" href="#/me">0 XP</a>
+</div></header>
+<main class="wrap" id="app"></main>
+<footer><div class="wrap">台灣版 Palantir 自學地圖 · 潔淨室公開資料整理 · 工具清單查證日見各工具卡 · 進度只存在這台裝置的瀏覽器裡</div></footer>
+
+<script src="data/tools.js"></script>
+<script src="data/excluded.js"></script>
+<script src="data/tracks.js"></script>
+<script src="data/skills.js"></script>
+<script src="data/courses.js"></script>
+<script src="data/book.js"></script>
+<script src="intro/content.js"></script>
+<script>
+"use strict";
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const today = () => new Date().toLocaleDateString("sv-SE");
+const T = Object.fromEntries(TOOLS.map(t => [t.id, t]));
+const B = Object.fromEntries(BOOK.map(b => [b.id, b]));
+const TR = Object.fromEntries(TRACKS.map(t => [t.id, t]));
+const LAYER = Object.fromEntries(LAYERS.map(l => [l.id, l]));
+
+/* ---------- 進度（localStorage） ---------- */
+const KEY = "twpl-portal", IKEY = "twpl-intro";
+let S = {};
+try { S = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (e) { S = {}; }
+const norm = () => { S.skills ||= {}; S.read ||= {}; S.steps ||= {}; S.tried ||= {}; S.log ||= {}; S.goal ||= 200; };
+norm();
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
+const gain = xp => { S.log[today()] = (S.log[today()] || 0) + xp; };
+const SKILL_XP = [0, 10, 30];
+
+function introState() {
+  let I = {};
+  try { I = JSON.parse(localStorage.getItem(IKEY) || "{}") || {}; } catch (e) {}
+  const units = (window.UNITS || []).map(u => {
+    const s = I[u.id] || {};
+    const prac = u.practice && u.practice.items.length && u.practice.items.every((_, i) => (s.prac || {})[i] === true);
+    const quiz = u.quiz && Object.keys(s.quiz || {}).length === u.quiz.length;
+    const parts = [!!s.preSaved, !!prac, !!quiz, !!s.postSaved, !!s.done];
+    return { id: u.id, n: parts.filter(Boolean).length, done: !!s.done };
+  });
+  return units;
+}
+function xpTotal() {
+  let x = 0;
+  for (const v of Object.values(S.skills)) x += SKILL_XP[v] || 0;
+  x += Object.keys(S.read).length * 20 + Object.keys(S.steps).length * 15 + Object.keys(S.tried).length * 5;
+  x += introState().reduce((a, u) => a + u.n * 10, 0);
+  return x;
+}
+function level(xp) {
+  let i = 0; while (i + 1 < LEVELS.length && xp >= LEVELS[i + 1].xp) i++;
+  const cur = LEVELS[i], nxt = LEVELS[i + 1];
+  return { i, name: cur.name, next: nxt, pct: nxt ? (xp - cur.xp) / (nxt.xp - cur.xp) : 1 };
+}
+function labDone(lab) { return Object.keys(S.steps).filter(k => k.startsWith(lab + "#")).length; }
+function trackPct(id) {
+  const t = TR[id], sk = SKILLS.filter(s => s.track === id);
+  let got = 0, max = 0;
+  for (const s of sk) { got += S.skills[s.id] || 0; max += 2; }
+  for (const d of t.docs) {
+    const b = B[d]; if (!b) continue;
+    if (b.kind === "lab") { got += labDone(d); max += b.steps.length; }
+    else { got += S.read[d] ? 1 : 0; max += 1; }
+  }
+  return max ? Math.round(got / max * 100) : 0;
+}
+const unlocked = t => !t.unlock || trackPct(t.unlock.track) >= t.unlock.pct;
+function badgeGot(b, trackId) {
+  const n = b.need;
+  if (n.docs && !n.docs.every(d => S.read[d])) return false;
+  if (n.skills && SKILLS.filter(s => s.track === trackId && S.skills[s.id] === 2).length < n.skills) return false;
+  if (n.labSteps && labDone(n.labSteps[0]) < n.labSteps[1]) return false;
+  return true;
+}
+function streak() {
+  let n = 0; const d = new Date();
+  if (!(S.log[today()] > 0)) d.setDate(d.getDate() - 1);
+  while (S.log[d.toLocaleDateString("sv-SE")] > 0) { n++; d.setDate(d.getDate() - 1); }
+  return n;
+}
+function weekXP() {
+  const out = [], d = new Date();
+  for (let i = 6; i >= 0; i--) { const x = new Date(d); x.setDate(d.getDate() - i); const k = x.toLocaleDateString("sv-SE"); out.push({ k, v: Math.max(0, S.log[k] || 0) }); }
+  return out;
+}
+const ring = (pct, size = 56) => { const r = size / 2 - 5, c = 2 * Math.PI * r;
+  return `<svg class="ring" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" aria-label="完成 ${pct}%"><circle class="bgc" cx="${size / 2}" cy="${size / 2}" r="${r}"/><circle class="fg" cx="${size / 2}" cy="${size / 2}" r="${r}" stroke-dasharray="${c}" stroke-dashoffset="${c * (1 - pct / 100)}" transform="rotate(-90 ${size / 2} ${size / 2})"/><text x="50%" y="50%" text-anchor="middle" dominant-baseline="central">${pct}%</text></svg>`; };
+function refreshChip() { const x = xpTotal(); $("#xpchip").innerHTML = `<span class="long">${esc(level(x).name)} · </span>${x} XP`; }
+
+/* ---------- 下一步推薦 ---------- */
+function nextStep() {
+  for (const t of TRACKS) {
+    if (!unlocked(t)) continue;
+    for (const d of t.docs) {
+      const b = B[d]; if (!b) continue;
+      if (b.kind === "lab" && labDone(d) < b.steps.length) return { href: `book/${d}.html`, title: `${b.code}：${b.steps[labDone(d)]}`, why: `${t.name}的實作步驟，做完 +15 XP` };
+      if (b.kind === "read" && !S.read[d]) return { href: `book/${d}.html`, title: `${b.code} ${b.title}`, why: `${t.name}・約 ${b.minutes} 分鐘，讀完 +20 XP` };
+    }
+    const s = SKILLS.find(s => s.track === t.id && !S.skills[s.id]);
+    if (s) return { href: `#/track/${t.id}`, title: s.title, why: `${t.name}的能力項目，開始學 +10 XP` };
+  }
+  return { href: "#/courses", title: "入門實作課", why: "四篇都走過了，跟著影片把平台做出來" };
+}
+
+/* ---------- 首頁 ---------- */
+function viewHome() {
+  const x = xpTotal(), lv = level(x), nx = nextStep(), wk = weekXP().reduce((a, d) => a + d.v, 0);
+  return `
+  <section class="hero">
+    <div>
+      <h1>親手打造<span class="hl">台灣版 Palantir</span></h1>
+      <p class="lead">照四條路線學技術、勾能力、跑實作，一步一步做出自己的決策平台。</p>
+      <a class="primary" href="${nx.href}">${x ? "繼續：" : "開始："}${esc(nx.title)}</a>
+    </div>
+    <div class="stage"><canvas id="hero" aria-label="本體論影響範圍互動圖：點任一物件，計算受影響的下游物件"></canvas>
+      <div class="cap" id="heroCap">本體論把資料變成物件與關聯。點一個物件，看它出問題會牽動哪些下游。</div></div>
+  </section>
+  <h2>四條路線</h2>
+  <div class="tmap">${TRACKS.map(t => { const p = trackPct(t.id), ok = unlocked(t);
+    return `<a class="tcard ${ok ? "" : "locked"}" href="#/track/${t.id}">
+      <div class="row">${ring(p)}<h3>${esc(t.name)}</h3></div>
+      <p>${esc(t.goal)}</p>
+      ${ok ? "" : `<span class="lockline">建議先完成${esc(TR[t.unlock.track].name)} ${t.unlock.pct}%</span>`}
+    </a>`; }).join("")}</div>
+  <div class="grid2" style="margin-top:1.2rem">
+    <div class="panel next"><div class="muted small">下一步</div><h3><a href="${nx.href}">${esc(nx.title)}</a></h3><div class="muted small">${esc(nx.why)}</div></div>
+    <div class="panel"><div class="stat">
+      <div><span class="muted small">等級</span><b>${esc(lv.name)}</b></div>
+      <div><span class="muted small">連續學習</span><b>${streak()} 天</b></div>
+      <div><span class="muted small">本週</span><b>${wk}／${S.goal} XP</b></div></div>
+      <div class="bar" style="margin-top:.8rem"><i style="width:${Math.min(100, wk / S.goal * 100)}%"></i></div></div>
+  </div>`;
+}
+
+/* 首頁互動：小型本體論圖，力導向布局即時計算；點節點做 BFS 找下游影響範圍 */
+function startHero() {
+  const cv = $("#hero"); if (!cv) return;
+  const N = [["供應商 台中精工", "供應商"], ["料號 M-102 軸承", "料號"], ["料號 M-221 齒輪", "料號"], ["庫存 倉 A", "庫存"], ["半成品 SA-7", "半成品"], ["機台 CNC-3", "機台"], ["工單 WO-912", "工單"], ["成品 P-500 減速機", "成品"], ["訂單 SO-88", "訂單"], ["客戶 北區電機", "客戶"], ["訂單 SO-91", "訂單"], ["客戶 南科設備", "客戶"], ["維修紀錄 #47", "知識"]];
+  const E = [[0, 1], [0, 2], [3, 1], [1, 4], [2, 4], [5, 6], [4, 6], [6, 7], [7, 8], [8, 9], [7, 10], [10, 11], [12, 5]];
+  const ctx = cv.getContext("2d"); let W, H, dpr;
+  const P = N.map((_, i) => ({ x: Math.cos(i * 2.4) * 120, y: Math.sin(i * 2.4) * 80, vx: 0, vy: 0 }));
+  let hit = new Set(), sel = -1;
+  const size = () => { dpr = devicePixelRatio || 1; W = cv.clientWidth; H = cv.clientHeight; cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); };
+  size(); addEventListener("resize", size);
+  const step = () => {
+    for (let i = 0; i < P.length; i++) for (let j = i + 1; j < P.length; j++) {
+      const a = P[i], b = P[j]; let dx = a.x - b.x, dy = a.y - b.y, d2 = dx * dx + dy * dy + .01, f = 2600 / d2;
+      const d = Math.sqrt(d2); a.vx += dx / d * f; a.vy += dy / d * f; b.vx -= dx / d * f; b.vy -= dy / d * f; }
+    for (const [i, j] of E) { const a = P[i], b = P[j], dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 1, f = (d - 95) * .02;
+      a.vx += dx / d * f; a.vy += dy / d * f; b.vx -= dx / d * f; b.vy -= dy / d * f; }
+    for (const p of P) { p.vx += -p.x * .004; p.vy += -p.y * .01; p.vx *= .82; p.vy *= .82; p.x += p.vx; p.y += p.vy; }
+  };
+  const draw = () => {
+    ctx.clearRect(0, 0, W, H);
+    const xs = P.map(p => p.x), ys = P.map(p => p.y), minx = Math.min(...xs), maxx = Math.max(...xs), miny = Math.min(...ys), maxy = Math.max(...ys);
+    const sc = Math.min((W - 170) / (maxx - minx || 1), (H - 70) / (maxy - miny || 1), 1.6);
+    const X = p => (p.x - (minx + maxx) / 2) * sc + W / 2, Y = p => (p.y - (miny + maxy) / 2) * sc + H / 2 - 14;
+    cv._map = P.map(p => [X(p), Y(p)]);
+    for (const [i, j] of E) { const on = hit.has(i) && hit.has(j);
+      ctx.strokeStyle = on ? "#f2b84b" : "#33424b"; ctx.lineWidth = on ? 2 : 1;
+      ctx.beginPath(); ctx.moveTo(X(P[i]), Y(P[i])); ctx.lineTo(X(P[j]), Y(P[j])); ctx.stroke(); }
+    N.forEach((n, i) => { const on = hit.has(i), x = X(P[i]), y = Y(P[i]);
+      ctx.fillStyle = i === sel ? "#f2b84b" : on ? "#f8d48d" : "#5c7280"; ctx.beginPath(); ctx.arc(x, y, i === sel ? 8 : 6, 0, 7); ctx.fill();
+      ctx.fillStyle = on ? "#e7edf0" : "#a3b3bc"; ctx.font = "13px 'Noto Sans TC', sans-serif"; ctx.fillText(n[0], x + 10, y + 4); });
+  };
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let t = 0;
+  if (reduce) { for (let i = 0; i < 400; i++) step(); draw(); }
+  else (function loop() { if (!document.body.contains(cv)) return; if (t++ < 420) step(); draw(); requestAnimationFrame(loop); })();
+  cv.addEventListener("click", ev => {
+    const r = cv.getBoundingClientRect(), mx = ev.clientX - r.left, my = ev.clientY - r.top;
+    let best = -1, bd = 26; (cv._map || []).forEach(([x, y], i) => { const d = Math.hypot(x - mx, y - my); if (d < bd) { bd = d; best = i; } });
+    if (best < 0) { sel = -1; hit = new Set(); $("#heroCap").innerHTML = "點一個物件，看它出問題會牽動哪些下游。"; if (reduce) draw(); return; }
+    sel = best; hit = new Set([best]); const q = [best];
+    while (q.length) { const u = q.shift(); for (const [a, b] of E) if (a === u && !hit.has(b)) { hit.add(b); q.push(b); } }
+    const down = [...hit].filter(i => i !== best), orders = down.filter(i => N[i][1] === "訂單").length;
+    $("#heroCap").innerHTML = `<b>${esc(N[best][0])}</b> 出狀況：影響 <b>${down.length}</b> 個下游物件，其中 <b>${orders}</b> 張訂單。`;
+    if (reduce) draw();
+  });
+}
+
+/* ---------- 篇章頁 ---------- */
+let trackTab = "director";
+function viewTrack(id) {
+  const t = TR[id]; if (!t) return viewHome();
+  const tabs = [["director", "技術總監能力"], ["engineer", "工程師能力"], ["docs", "書稿與實作"], ["tools", "工具包"], ["badges", "徽章"]];
+  let body = "";
+  if (trackTab === "director" || trackTab === "engineer") {
+    const list = SKILLS.filter(s => s.track === id && s.role === trackTab);
+    body = `<ul class="skl">${list.map(s => { const v = S.skills[s.id] || 0;
+      return `<li><div><h3>${esc(s.title)}</h3><div>${esc(s.desc)}</div>
+        <div class="meta">${esc(LAYER[s.layer].name)}${(s.ref || []).map(r => B[r] ? ` · <a href="book/${r}.html">${esc(B[r].code)}</a>` : "").join("")}${(s.tools || []).map(x => T[x] ? ` · <a href="${esc(T[x].docs || T[x].site)}" target="_blank" rel="noopener">${esc(T[x].name)}</a>` : "").join("")}</div></div>
+        <div class="seg" role="group" aria-label="${esc(s.title)} 學習狀態">${["未開始", "學習中", "已會"].map((l, k) => `<button class="${v === k ? "on lv" + k : ""}" data-sk="${s.id}" data-v="${k}">${l}</button>`).join("")}</div></li>`; }).join("")}</ul>`;
+  } else if (trackTab === "docs") {
+    body = `<ul class="doclist">${t.docs.map(d => { const b = B[d]; if (!b) return "";
+      const st = b.kind === "lab" ? `${labDone(d)}／${b.steps.length} 步驟` : (S.read[d] ? "✓ 已讀" : `約 ${b.minutes} 分鐘`);
+      return `<li><a href="book/${d}.html">${esc(b.code)}　${esc(b.title)}</a><span class="${S.read[d] || (b.kind === "lab" && labDone(d) === b.steps.length) ? "chk" : "muted small"}">${st}</span></li>`; }).join("")}</ul>
+      <p class="muted small" style="margin-top:1rem">可執行參考程式：<a href="kit/${t.kit}/">kit/${t.kit}</a>（Python 3.10+，只用標準函式庫）</p>`;
+  } else if (trackTab === "tools") {
+    body = toolGrid(TOOLS.filter(x => (x.tracks || []).includes(id)));
+  } else {
+    body = `<div class="badges">${t.badges.map(b => { const g = badgeGot(b, id);
+      return `<div class="badge ${g ? "got" : ""}"><div class="em">🏅</div><b>${esc(b.name)}</b><span>${g ? "已取得" : badgeHint(b)}</span></div>`; }).join("")}</div>`;
+  }
+  return `<div class="crumb"><a href="#/">地圖</a> / ${esc(t.name)}</div>
+    <div style="display:flex;gap:1.2rem;align-items:center;margin-top:.6rem">${ring(trackPct(id), 72)}<div><h1 style="font-size:32px;margin:0">${esc(t.name)}</h1><div class="muted">${esc(t.who)}</div></div></div>
+    <p class="lead" style="margin-top:1rem">${esc(t.goal)}</p>
+    <div class="panel"><div class="muted small">走完這條路線，你能做到</div><ul class="deliver">${t.deliver.map(d => `<li>${esc(d)}</li>`).join("")}</ul></div>
+    <div class="tabs" role="tablist">${tabs.map(([k, l]) => `<button role="tab" class="${trackTab === k ? "on" : ""}" data-tab="${k}">${l}</button>`).join("")}</div>
+    ${body}`;
+}
+function badgeHint(b) {
+  const n = b.need, h = [];
+  if (n.docs) h.push("讀完 " + n.docs.map(d => B[d]?.code).join("、"));
+  if (n.skills) h.push(`${n.skills} 項能力已會`);
+  if (n.labSteps) h.push(`${B[n.labSteps[0]]?.code} 完成 ${n.labSteps[1]} 步`);
+  return h.join("，");
+}
+
+/* ---------- 工具包 ---------- */
+const F = { layer: "", track: "", role: "", lic: "", intro: false, q: "" };
+function toolGrid(list) {
+  return `<div class="tgrid">${list.map(t => `<div class="tool">
+    <div class="hd"><h3>${esc(t.name)}</h3><span class="lic">${esc(t.layer)} · ${esc(t.license)}</span></div>
+    <p>${esc(t.what)}</p>
+    <div class="muted small">${esc(t.origin.org)}（${esc(t.origin.country)}）${t.palantir ? " · 對應 " + esc(t.palantir) : ""}</div>
+    <div class="links">${t.site ? `<a href="${esc(t.site)}" target="_blank" rel="noopener">官網</a>` : ""}${t.docs ? `<a href="${esc(t.docs)}" target="_blank" rel="noopener">文件</a>` : ""}${t.repo ? `<a href="${esc(t.repo)}" target="_blank" rel="noopener">原始碼</a>` : ""}
+      <label class="tried"><input type="checkbox" data-tried="${t.id}" ${S.tried[t.id] ? "checked" : ""}>我裝過 +5</label></div>
+    ${t.note || t.licenseType !== "osi" ? `<details><summary class="${t.licenseType !== "osi" ? "warn" : ""}">${t.licenseType !== "osi" ? "授權注意" : "備註"}</summary>${esc(t.note)}<div>查證日 ${esc(t.verified)}</div></details>` : ""}
+  </div>`).join("")}</div>`;
+}
+function viewTools() {
+  const list = TOOLS.filter(t => (!F.layer || t.layer === F.layer) && (!F.track || (t.tracks || []).includes(F.track)) && (!F.role || (t.roles || []).includes(F.role))
+    && (!F.lic || t.licenseType === F.lic) && (!F.intro || t.level === "intro") && (!F.q || (t.name + t.what + t.palantir).toLowerCase().includes(F.q.toLowerCase())));
+  return `<h1 style="font-size:32px">開源工具包</h1>
+  <p class="lead">${TOOLS.length} 項非中國產製的開源工具，依五層堆疊分類，每項都附官網、文件與原始碼。中國產製的工具另列在<a href="#/excluded">排除清單</a>。</p>
+  <div class="filters">
+    <select data-f="layer" aria-label="層"><option value="">全部五層</option>${LAYERS.filter(l => l.id !== "ORG").map(l => `<option value="${l.id}" ${F.layer === l.id ? "selected" : ""}>${l.id} ${esc(l.name)}</option>`).join("")}</select>
+    <select data-f="track" aria-label="篇"><option value="">全部篇</option>${TRACKS.map(t => `<option value="${t.id}" ${F.track === t.id ? "selected" : ""}>${esc(t.name)}</option>`).join("")}</select>
+    <select data-f="role" aria-label="角色"><option value="">兩種角色</option><option value="director" ${F.role === "director" ? "selected" : ""}>技術總監</option><option value="engineer" ${F.role === "engineer" ? "selected" : ""}>工程師</option></select>
+    <select data-f="lic" aria-label="授權"><option value="">全部授權</option><option value="osi" ${F.lic === "osi" ? "selected" : ""}>OSI 開源</option><option value="fair-code" ${F.lic === "fair-code" ? "selected" : ""}>fair-code</option><option value="source-available" ${F.lic === "source-available" ? "selected" : ""}>source-available</option></select>
+    <label><input type="checkbox" data-f="intro" ${F.intro ? "checked" : ""}>只看入門必學</label>
+    <input type="search" data-f="q" placeholder="搜尋工具或用途" value="${esc(F.q)}" aria-label="搜尋">
+    <span class="muted small">${list.length} 項</span>
+  </div>${toolGrid(list)}`;
+}
+function viewExcluded() {
+  return `<div class="crumb"><a href="#/tools">工具包</a> / 排除清單</div>
+  <h1 style="font-size:32px">排除清單</h1>
+  <p class="lead">以發起組織或公司總部所在地認定，源自中國企業、後來捐給 Apache 或 CNCF 的專案也排除。每項都附建議替代品。</p>
+  <div class="tablewrap"><table class="ex"><thead><tr><th>工具</th><th>原產</th><th>類別</th><th>排除理由</th><th>建議替代</th></tr></thead><tbody>
+  ${EXCLUDED.map(e => `<tr><td><b>${esc(e.name)}</b></td><td>${esc(e.origin)}</td><td>${esc(e.category)}</td><td>${esc(e.reason)}</td><td>${(e.alt || []).map(a => T[a] ? `<a href="${esc(T[a].site)}" target="_blank" rel="noopener">${esc(T[a].name)}</a>` : "").join("、")}</td></tr>`).join("")}
+  </tbody></table></div>`;
+}
+
+/* ---------- 平台路線 ---------- */
+function viewPlatform() {
+  const W = 960, colW = 290, gap = 45, top = 30;
+  const boxes = MACHINES.map((m, i) => { const x = 20 + i * (colW + gap), n = m.services.length;
+    return `<g><rect x="${x}" y="${top}" width="${colW}" height="${92 + n * 26}" rx="12" fill="#141c22" stroke="${i === 0 ? "#f2b84b" : "#33424b"}"/>
+      <text x="${x + 16}" y="${top + 28}" fill="#e7edf0" font-weight="800" font-size="18">${esc(m.name)}</text>
+      <text x="${x + 16}" y="${top + 50}" fill="#a3b3bc" font-size="14">${esc(m.spec)}</text>
+      <text x="${x + 16}" y="${top + 70}" fill="#f2b84b" font-size="14">${esc(m.role)}</text>
+      ${m.services.map((s, k) => `<text x="${x + 22}" y="${top + 100 + k * 26}" fill="#e7edf0" font-size="15">· ${esc(T[s] ? T[s].name : s)}</text>`).join("")}</g>`; }).join("");
+  const h = 92 + Math.max(...MACHINES.map(m => m.services.length)) * 26 + top + 30;
+  const arrows = [0, 1].map(i => { const x1 = 20 + colW + i * (colW + gap), x2 = x1 + gap; return `<line x1="${x1 + 4}" y1="${top + 60}" x2="${x2 - 4}" y2="${top + 60}" stroke="#f2b84b" stroke-width="2" marker-end="url(#ar)" marker-start="url(#ar2)"/>`; }).join("");
+  return `<h1 style="font-size:32px">平台實作路線</h1>
+  <p class="lead">三台 Mac 分工：M6 管資料與規則，M5 跑地端 AI，M4 在前線收料、斷網也能繼續工作。</p>
+  <div class="panel"><svg class="arch" viewBox="0 0 ${W} ${h}" role="img" aria-label="三機架構圖"><defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#f2b84b"/></marker><marker id="ar2" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0L0 5L10 10z" fill="#f2b84b"/></marker></defs>${boxes}${arrows}</svg>
+  <div class="muted small">三台以 Thunderbolt 直連（40 Gb/s），服務只在內部網路互通，不對外開放連接埠。</div></div>
+  <h2>完整工作流程</h2>
+  <ol class="flow">${FLOW.map(f => `<li><div><b>${esc(f.name)}</b>　<span class="muted">${esc(f.text)}</span><div class="host">${esc(MACHINES.find(m => m.id === f.host).name)} · ${esc(LAYER[f.layer].name)}</div></div><a class="ghost" href="intro/index.html#u0${f.ep}">EP0${f.ep}</a></li>`).join("")}</ol>`;
+}
+
+/* ---------- 課程 ---------- */
+function viewCourses() {
+  const I = Object.fromEntries(introState().map(u => [u.id, u]));
+  return `<h1 style="font-size:32px">課程</h1>
+  <p class="lead">先跟著入門課把平台做出來，再用進階課補規模與安全，最後以專案課交付完整案子。</p>
+  ${COURSES.map(c => `<h2>${esc(c.name)} <span class="status ${c.status}">${c.status === "building" ? "製作中" : "規劃中"}</span></h2>
+    <p class="muted">${esc(c.desc)}</p>
+    <ol class="clist">${c.units.map(u => `<li><span class="no">${c.id === "intro" ? "EP" + String(u.no).padStart(2, "0") : u.no}</span>
+      <div>${c.href ? `<a href="${c.href}#${u.id}" style="color:var(--tx);font-weight:700;text-decoration:none">${esc(u.title)}</a>` : `<b>${esc(u.title)}</b>`}${u.out ? `<div class="muted small">${esc(u.out)}</div>` : ""}${u.track ? `<div class="muted small">${esc(TR[u.track].name)}</div>` : ""}</div>
+      ${c.id === "intro" ? `<div><div class="bar"><i style="width:${(I[u.id]?.n || 0) * 20}%"></i></div><span class="muted small">${(I[u.id]?.n || 0)}／5 完成</span></div>` : `<span class="status">規劃中</span>`}</li>`).join("")}</ol>`).join("")}`;
+}
+
+/* ---------- 書稿 ---------- */
+function viewBook() {
+  return `<h1 style="font-size:32px">書稿與實作手冊</h1>
+  <p class="lead">《打造台灣版 Palantir》全文，依四篇整理。讀完按「標記讀完」，實作手冊每完成一步就打勾。</p>
+  ${TRACKS.map(t => `<h2>${esc(t.name)}</h2><ul class="doclist">${BOOK.filter(b => b.track === t.id).map(b => `<li><a href="book/${b.id}.html">${esc(b.code)}　${esc(b.title)}</a><span class="${S.read[b.id] ? "chk" : "muted small"}">${b.kind === "lab" ? `${labDone(b.id)}／${b.steps.length} 步驟` : S.read[b.id] ? "✓ 已讀" : `約 ${b.minutes} 分鐘`}</span></li>`).join("")}</ul>`).join("")}`;
+}
+
+/* ---------- 我的進度 ---------- */
+function radar(role) {
+  const ax = LAYERS, R = 110, cx = 160, cy = 140;
+  const val = ax.map(l => { const sk = SKILLS.filter(s => s.role === role && s.layer === l.id); if (!sk.length) return 0; return sk.reduce((a, s) => a + (S.skills[s.id] || 0), 0) / (sk.length * 2); });
+  const pt = (i, r) => [cx + r * Math.sin(i / ax.length * 2 * Math.PI), cy - r * Math.cos(i / ax.length * 2 * Math.PI)];
+  const grid = [.33, .66, 1].map(k => `<polygon points="${ax.map((_, i) => pt(i, R * k).join(",")).join(" ")}" fill="none" stroke="#263239"/>`).join("");
+  const poly = `<polygon points="${val.map((v, i) => pt(i, R * Math.max(v, .02)).join(",")).join(" ")}" fill="rgba(242,184,75,.25)" stroke="#f2b84b" stroke-width="2"/>`;
+  const lab = ax.map((l, i) => { const [x, y] = pt(i, R + 22); return `<text x="${x}" y="${y}" text-anchor="middle" dominant-baseline="central">${l.id === "ORG" ? "組織" : l.id}</text>`; }).join("");
+  return `<svg class="radar" viewBox="0 0 320 290" width="100%" style="max-width:340px" role="img" aria-label="${role === "director" ? "技術總監" : "工程師"}能力雷達">${grid}${poly}${lab}</svg>`;
+}
+function viewMe() {
+  const x = xpTotal(), lv = level(x), wk = weekXP(), mx = Math.max(S.goal / 7, ...wk.map(d => d.v));
+  const all = [];
+  TRACKS.forEach(t => t.badges.forEach(b => all.push({ ...b, got: badgeGot(b, t.id), hint: badgeHint(b) })));
+  const tried = Object.keys(S.tried).length, introDone = introState().filter(u => u.done).length;
+  all.push({ name: "第一步", got: x > 0, hint: "取得任何 XP" }, { name: "連續 7 天", got: streak() >= 7, hint: "連續 7 天都有學習紀錄" },
+    { name: "工具獵人", got: tried >= 10, hint: `裝過 10 項工具（目前 ${tried}）` }, { name: "入門結業", got: introDone === 8, hint: `完成入門課 8 集（目前 ${introDone}）` });
+  return `<h1 style="font-size:32px">我的進度</h1>
+  <div class="panel"><div class="stat"><div><span class="muted small">等級</span><b>${esc(lv.name)}</b></div><div><span class="muted small">總經驗</span><b>${x} XP</b></div>
+    <div><span class="muted small">連續學習</span><b>${streak()} 天</b></div><div><span class="muted small">徽章</span><b>${all.filter(b => b.got).length}／${all.length}</b></div></div>
+    <div class="bar" style="margin-top:.8rem"><i style="width:${lv.pct * 100}%"></i></div>
+    <div class="muted small" style="margin-top:.3rem">${lv.next ? `距離「${esc(lv.next.name)}」還差 ${lv.next.xp - x} XP` : "已達最高等級"}</div></div>
+  <div class="grid2" style="margin-top:1.2rem">
+    <div class="panel"><h3>技術總監能力</h3>${radar("director")}</div>
+    <div class="panel"><h3>工程師能力</h3>${radar("engineer")}</div></div>
+  <h2>這一週</h2>
+  <div class="panel"><div class="week">${wk.map(d => `<div><i style="height:${Math.round(d.v / mx * 90)}px"></i>${d.k.slice(5).replace("-", "/")}</div>`).join("")}</div>
+    <div class="filters" style="margin:1rem 0 0"><label>每週目標 <select id="goal">${[100, 200, 300, 500].map(g => `<option ${S.goal === g ? "selected" : ""}>${g}</option>`).join("")}</select> XP</label></div></div>
+  <h2>徽章</h2>
+  <div class="badges">${all.map(b => `<div class="badge ${b.got ? "got" : ""}"><div class="em">🏅</div><b>${esc(b.name)}</b><span>${b.got ? "已取得" : esc(b.hint)}</span></div>`).join("")}</div>
+  <h2>備份進度</h2>
+  <p class="muted">進度只存在這台裝置。換電腦前先匯出，在新電腦匯入。</p>
+  <div style="display:flex;gap:.6rem;flex-wrap:wrap"><button class="ghost" id="exp">匯出 JSON</button><label class="ghost">匯入 JSON<input type="file" id="imp" accept="application/json" hidden></label><button class="ghost" id="rst">全部重設</button></div>`;
+}
+
+/* ---------- 路由與事件 ---------- */
+function route() {
+  const h = location.hash.replace(/^#\/?/, ""), [r, a] = h.split("/");
+  let html, key = r || "home";
+  if (key === "track") html = viewTrack(a);
+  else if (key === "tools") html = viewTools();
+  else if (key === "excluded") { html = viewExcluded(); key = "tools"; }
+  else if (key === "platform") html = viewPlatform();
+  else if (key === "courses") html = viewCourses();
+  else if (key === "book") html = viewBook();
+  else if (key === "me") html = viewMe();
+  else { html = viewHome(); key = "home"; }
+  $("#app").innerHTML = html;
+  document.querySelectorAll("#nav a").forEach(n => n.classList.toggle("on", n.dataset.r === key));
+  refreshChip();
+  if (key === "home") startHero();
+}
+const rerender = () => { const y = scrollY; route(); scrollTo(0, y); };
+addEventListener("hashchange", () => { route(); scrollTo(0, 0); });
+document.addEventListener("click", e => {
+  const sk = e.target.closest("[data-sk]");
+  if (sk) { const id = sk.dataset.sk, v = +sk.dataset.v, old = S.skills[id] || 0;
+    gain(SKILL_XP[v] - SKILL_XP[old]); if (v) S.skills[id] = v; else delete S.skills[id]; save(); rerender(); return; }
+  const tb = e.target.closest("[data-tab]");
+  if (tb) { trackTab = tb.dataset.tab; rerender(); return; }
+  if (e.target.id === "exp") { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify({ portal: S, intro: JSON.parse(localStorage.getItem(IKEY) || "{}") }, null, 1)], { type: "application/json" })); a.download = `twpl-progress-${today()}.json`; a.click(); }
+  if (e.target.id === "rst" && confirm("確定清除這台裝置上的所有進度？此動作無法復原。")) { S = {}; norm(); save(); localStorage.removeItem(IKEY); rerender(); }
+});
+document.addEventListener("change", e => {
+  const tr = e.target.dataset.tried;
+  if (tr) { if (e.target.checked) { S.tried[tr] = today(); gain(5); } else { delete S.tried[tr]; gain(-5); } save(); refreshChip(); return; }
+  const f = e.target.dataset.f;
+  if (f) { F[f] = e.target.type === "checkbox" ? e.target.checked : e.target.value; if (f !== "q") rerender(); return; }
+  if (e.target.id === "goal") { S.goal = +e.target.value; save(); rerender(); }
+  if (e.target.id === "imp" && e.target.files[0]) e.target.files[0].text().then(t => {
+    try { const o = JSON.parse(t); S = o.portal || o; norm(); save(); if (o.intro) localStorage.setItem(IKEY, JSON.stringify(o.intro)); rerender(); alert("已匯入進度"); } catch (err) { alert("檔案格式不正確"); } });
+});
+document.addEventListener("input", e => { if (e.target.dataset.f === "q") { F.q = e.target.value; const pos = e.target.selectionStart; rerender(); const n = document.querySelector('[data-f="q"]'); n.focus(); n.setSelectionRange(pos, pos); } });
+route();
+</script>
+</body>
+</html>

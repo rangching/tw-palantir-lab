@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lab 03（軍隊指揮決策篇）：DDIL 邊緣指管、多源情資融合與 IHL／HITL 強制閘道實作手冊｜台灣版 Palantir 自學地圖</title>
+<link rel="stylesheet" href="book.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+</head><body data-slug="lab03" data-kind="lab">
+<header class="bh"><a class="back" href="../index.html#/track/mil">← 回到軍隊指揮決策篇</a><span class="bt">Lab 03</span></header>
+<main class="doc">
+<aside class="toc"><div class="toch">本篇段落</div><ol><li><a href="#s-4ff7115e">一、實驗總覽與前置環境</a></li><li><a href="#s-40739039">Step 1：Zarf 氣隙套件封裝、SBOM 生成與離線部署程序</a></li><li><a href="#s-6fe2f938">Step 2：DDIL 斷網邊緣自治與 CRDT 無衝突同步實戰</a></li><li><a href="#s-42213362">Step 3：JDL 多源情資融合與 AIS 欺騙（Spoofing）偵測實戰</a></li><li><a href="#s-cee9e7ae">Step 4：國際人道法（IHL）地理圍欄與雙人電子簽核黑盒子實戰</a></li><li><a href="#s-943dee79">Step 5：國防創新處（DIO）開放軟體沙盒驗收檢核表</a></li><li><a href="#s-72a22162">本實作手冊科學驗證與安全合規依據</a></li></ol><button id="markRead" class="primary">標記讀完 +20 XP</button></aside>
+<article><h1 id="s-ef2e7cc9">Lab 03（軍隊指揮決策篇）：DDIL 邊緣指管、多源情資融合與 IHL／HITL 強制閘道實作手冊</h1>
+<blockquote>
+<p><strong>安全倫理紅線聲明</strong></p>
+<p>本手冊為《打造台灣版 Palantir》第三篇（第 9–11 章）之「一步一步帶著做」實作指南，嚴格聚焦於<strong>防禦性指管（C4ISR）</strong>、<strong>DDIL（斷網、降級、間歇、低頻寬）邊緣同步</strong>、<strong>多源感測抗欺騙融合</strong>，以及<strong>國際人道法（IHL）與人類實質控制（DoD Directive 3000.09）工程護欄</strong>。全書採 <strong>Clean-Room 潔淨室開源架構</strong>，絕不撰寫任何全自主殺傷或攻擊性武器操作指南。</p>
+</blockquote>
+<hr />
+<h2 id="s-4ff7115e">一、實驗總覽與前置環境</h2>
+<p>面對台海海底電纜中斷、電子作戰（EW）與 GNSS 衛星定位拒止／欺騙風險，傳統依賴中心雲端的系統在斷網下極易癱瘓。本手冊透過五個步驟帶您完成從氣隙封裝、CRDT 斷網同步、JDL 抗欺騙融合、IHL 地理圍欄與雙人電子簽核到國防創新處（DIO）沙盒驗收的完整驗證流程：</p>
+<pre class="mermaid">flowchart TD
+    S1[&quot;Step 1: Zarf 氣隙打包與 Syft SBOM 及 Cosign 驗簽&quot;] --&gt; S2[&quot;Step 2: DDIL 斷網邊緣自治與 CRDT 無衝突同步&quot;]
+    S2 --&gt; S3[&quot;Step 3: JDL 卡爾曼平滑與 Dempster-Shafer 抗欺騙融合&quot;]
+    S3 --&gt;|&quot;衝突係數 K 大於 0.70&quot;| S3A[&quot;觸發 SPOOFING_ALERT 並降級人工複核&quot;]
+    S3 --&gt;|&quot;感測證據一致 (K 小於 0.70)&quot;| S4[&quot;Step 4: IHL 地理圍欄與雙人 HMAC-SHA256 簽核閘道&quot;]
+    S3A --&gt; S4
+    S4 --&gt;|&quot;距離民用醫院或商港低於安全半徑&quot;| B1[&quot;BLOCKED_IHL_GEOFENCE 強制阻斷&quot;]
+    S4 --&gt;|&quot;AI 零簽核或缺少法制 ROE 審查官&quot;| B2[&quot;BLOCKED_MISSING_TPI_OR_ROE 強制阻斷&quot;]
+    S4 --&gt;|&quot;通過地理圍欄與雙人獨立簽核&quot;| PASS[&quot;RELEASED 寫入 SHA-256 不可竄改黑盒子&quot;]
+    PASS --&gt; S5[&quot;Step 5: DIO 開放軟體沙盒 TRL 驗收與熔斷檢核&quot;]
+</pre>
+
+<p><em>圖 Lab03-1：防禦性 DDIL 邊緣指管、多源抗欺騙融合與人類實質控制（IHL／HITL）實作流程。</em></p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">執行環境與工具</th>
+<th style="text-align: left;">適用步驟</th>
+<th style="text-align: left;">本機安裝需求標註</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><strong>Python 3.10+</strong>（標準函式庫）</td>
+<td style="text-align: left;"><strong>Step 2、Step 3、Step 4</strong></td>
+<td style="text-align: left;"><strong>必備</strong>。Starter Kit 零外部套件相依，<strong>無須</strong>安裝 <code>zarf</code>、<code>syft</code>、<code>cosign</code> 或 Kubernetes 即可於本機實測。</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong><code>syft</code>、<code>cosign</code>、<code>zarf</code> CLI</strong></td>
+<td style="text-align: left;"><strong>Step 1（氣隙交付實作）</strong></td>
+<td style="text-align: left;"><strong>選配（實體沙盒／叢集交付時必備）</strong>。僅於需將附錄 B <code>zarf.yaml</code> 打包並部署至 DIO 非涉密測試床或離線 K8s 節點時，才須於打包機安裝三者、於目標端安裝 <code>zarf</code>。</td>
+</tr>
+</tbody>
+</table>
+<p>先確認工作目錄與 Python 版本：</p>
+<pre><code class="language-bash">cd &quot;/Users/wuruiqing/Documents/47./taiwan-palantir-book/starter-kit&quot;
+python3 --version
+</code></pre>
+<p>預期顯示 <code>Python 3.10.x</code> 或以上版本。</p>
+<hr />
+<h2 id="s-40739039">Step 1：Zarf 氣隙套件封裝、SBOM 生成與離線部署程序</h2>
+<h3 id="s-ef0709ec">操作目的</h3>
+<p>在完全斷網（Air-gapped）的作戰區中繼節點（Tier 2）或艦艇戰情室部署本體論與策略引擎時，任何仰賴公網拉取套件的流程都會失敗，未簽章套件更可能引爆供應鏈風險。本步驟依據附錄 B 範本 3（<code>zarf.yaml</code>，<code>tw-ontology-airgap-core</code> v1.0.0），示範於連線打包機執行 <code>syft</code> 生成 CycloneDX SBOM、<code>cosign</code> 離線簽章、<code>zarf package create</code> 建立氣隙 tarball，以及於離線端 <code>zarf package deploy</code> 部署與一鍵回滾。</p>
+<blockquote>
+<p><strong>安裝時機</strong>：僅跑本機演算法實測者可跳過執行本步驟 CLI、直接前往 Step 2；若要進駐離線 K8s 測試床，請先於打包機安裝工具（macOS 可執行 <code>brew install syft cosign zarf</code>，Linux 離線端則以官方靜態執行檔並比對 SHA-256）。</p>
+</blockquote>
+<h3 id="s-6172cacc">逐行指令</h3>
+<p><strong>1-1. 建立打包目錄並導入附錄 B <code>zarf.yaml</code> 與 OPA 策略</strong></p>
+<pre><code class="language-bash">mkdir -p /tmp/tw-zarf-build/{policies,manifests,compliance}
+cp &quot;/Users/wuruiqing/Documents/47./taiwan-palantir-book/starter-kit/common_core/policy_rules.rego&quot; /tmp/tw-zarf-build/policies/authz.rego
+</code></pre>
+<p>將 <code>appendix/appendix_b_開源架構參考設定範本.md</code> 範本 3 之 <code>zarf.yaml</code> 存至 <code>/tmp/tw-zarf-build/zarf.yaml</code>，並備妥對應 Manifests 與 <code>compliance/aia-checklist.md</code>。該氣隙定義檔共強制鎖定三大元件：第一，<code>opa-policy-engine</code> 負責執行 <code>authz.rego</code> 零信任與人類覆核規則；第二，<code>ontology-federation-api</code> 封裝潔淨室本體論服務、PostgreSQL 資料庫與 <code>network-policy-zero-trust.yaml</code> 東西向微隔離網路策略；第三，<code>sbom-and-compliance-docs</code> 將軟體物料清單與法定稽核清冊一併固化進離線部署路徑 <code>/opt/tw-ontology/compliance/</code>，確保任何節點隨時可接受資安抽查。若須將非機密商用衛星或氣象情資跨安全域匯入該離線節點，前段亦須先經硬體單向資料二極體與內容重組淨化（CDR）方得寫入。</p>
+<p><strong>1-2. 以 <code>syft</code> 生成 CycloneDX SBOM</strong></p>
+<p>對齊 2025 年 9 月修正公布之《資通安全管理法》供應鏈清查要求，掃描專案與核心容器映像檔生成標準 SBOM：</p>
+<pre><code class="language-bash">cd /tmp/tw-zarf-build
+syft scan dir:. -o cyclonedx-json=compliance/sbom.cdx.json
+syft scan openpolicyagent/opa:1.0.0-static -o cyclonedx-json=compliance/opa-image.cdx.json
+</code></pre>
+<p><strong>1-3. 以 <code>cosign</code> 產生離線金鑰對並簽章</strong></p>
+<p>氣隙環境不可依賴公網透明日誌（Rekor），應以 <code>--tlog-upload=false</code> 離線簽章（私鑰妥存於打包機或 HSM，僅公鑰 <code>cosign.pub</code> 隨套件配送）：</p>
+<pre><code class="language-bash">cosign generate-key-pair
+COSIGN_PASSWORD=&quot;&lt;由HSM或金庫注入&gt;&quot; cosign sign-blob \
+  --key cosign.key \
+  --tlog-upload=false \
+  --output-signature compliance/sbom.cdx.json.sig \
+  compliance/sbom.cdx.json
+</code></pre>
+<p><strong>1-4. 執行 <code>zarf package create</code> 建立氣隙 tarball</strong></p>
+<pre><code class="language-bash">zarf package create . \
+  --signing-key cosign.key \
+  --confirm \
+  --output-directory /tmp/tw-zarf-dist
+ls -lh /tmp/tw-zarf-dist/
+</code></pre>
+<p><strong>1-5. 離線節點驗簽與 <code>zarf package deploy</code> 部署</strong></p>
+<p>將 <code>zarf-package-tw-ontology-airgap-core-amd64-1.0.0.tar.zst</code> 與 <code>cosign.pub</code> 透過加密實體載體送入已完成 <code>zarf init --confirm</code> 的離線叢集，驗簽後指定單位代碼部署：</p>
+<pre><code class="language-bash">cosign verify-blob \
+  --key cosign.pub \
+  --insecure-ignore-tlog=true \
+  --signature compliance/sbom.cdx.json.sig \
+  compliance/sbom.cdx.json
+
+zarf package deploy /tmp/tw-zarf-dist/zarf-package-tw-ontology-airgap-core-amd64-1.0.0.tar.zst \
+  --key cosign.pub \
+  --set AGENCY_CODE=TACTICAL-NODE-PENGHU-01 \
+  --set TRUST_MIN_SCORE=80 \
+  --confirm
+</code></pre>
+<p><strong>1-6. 一鍵安全回滾（Rollback）</strong></p>
+<p>若部署後發現異常，嚴禁在斷網現場手動改寫 YAML，應立即卸載或降版部署已簽章之上一穩定 tarball：</p>
+<pre><code class="language-bash"># 方式 A：緊急卸載止血
+zarf package remove tw-ontology-airgap-core --confirm
+
+# 方式 B：降版回滾至快取中之上一穩定簽章版（如 v0.9.8）
+zarf package deploy /opt/zarf-cache/zarf-package-tw-ontology-airgap-core-amd64-0.9.8.tar.zst \
+  --key cosign.pub \
+  --set AGENCY_CODE=TACTICAL-NODE-PENGHU-01 \
+  --confirm
+</code></pre>
+<h3 id="s-4fe50b08">經工具鏈標準規格驗證之預期輸出（Provisioned Zarf/Cosign Host）</h3>
+<p>於備妥 <code>syft</code>、<code>cosign</code>、<code>zarf</code> 與離線 K8s 叢集之主機執行時，預期輸出格式如下：</p>
+<pre><code class="language-text">Verified OK
+
+ ✔ Loading Zarf Package zarf.yaml
+ ✔ Pulling image openpolicyagent/opa:1.0.0-static
+ ✔ Pulling image ghcr.io/tw-open-ontology/federation-api:1.0.0
+ ✔ Pulling image postgres:16.4-alpine
+ ✔ Signing package with cosign.key
+ ✔ Package saved to /tmp/tw-zarf-dist/zarf-package-tw-ontology-airgap-core-amd64-1.0.0.tar.zst
+
+ ✔ Verifying package signature against cosign.pub
+ ✔ Deploying component &quot;opa-policy-engine&quot;
+ ✔ Deploying component &quot;ontology-federation-api&quot;
+ ✔ Deploying component &quot;sbom-and-compliance-docs&quot;
+ ✔ Zarf package &quot;tw-ontology-airgap-core&quot; successfully deployed
+</code></pre>
+<h3 id="s-ef413110">Checkpoint</h3>
+<ul>
+<li>產出 <code>compliance/sbom.cdx.json</code> 與離線簽章檔 <code>sbom.cdx.json.sig</code>。</li>
+<li>生成 <code>zarf-package-tw-ontology-airgap-core-amd64-1.0.0.tar.zst</code> 且通過 <code>cosign.pub</code> 驗簽。</li>
+<li>離線節點快取保留前版 <code>.tar.zst</code>，具備數分鐘內無網回滾能力。</li>
+</ul>
+<h3 id="s-e7d54849">Step 1 排錯表</h3>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">常見錯誤現象</th>
+<th style="text-align: left;">根本原因</th>
+<th style="text-align: left;">處置對策</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><code>rekor tlog lookup failed</code></td>
+<td style="text-align: left;">氣隙端無法連線公網透明日誌</td>
+<td style="text-align: left;">簽章加 <code>--tlog-upload=false</code>、驗簽加 <code>--insecure-ignore-tlog=true</code>。</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>no zarf state found</code></td>
+<td style="text-align: left;">離線 K8s 尚未初始化 Zarf Registry</td>
+<td style="text-align: left;">先載入 init tarball 執行 <code>zarf init --confirm</code>。</td>
+</tr>
+<tr>
+<td style="text-align: left;">部署後出現 <code>ImagePullBackOff</code></td>
+<td style="text-align: left;">Manifest 映像檔名未與 <code>zarf.yaml</code> 對齊</td>
+<td style="text-align: left;">確認兩處 <code>image:</code> 字串完全一致以利 Zarf 自動重寫。</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>AGENCY_CODE</code> 套用預設值</td>
+<td style="text-align: left;">部署指令漏傳 <code>--set</code> 參數</td>
+<td style="text-align: left;">補上 <code>--set AGENCY_CODE=&lt;單位代碼&gt;</code> 重新部署。</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="s-6fe2f938">Step 2：DDIL 斷網邊緣自治與 CRDT 無衝突同步實戰</h2>
+<h3 id="s-ef0709ec_1">操作目的</h3>
+<p>當海纜受損或電磁干擾切斷 Tier 1 指揮中心雲與 Tier 2/3 前線節點連線時，各節點必須在斷網期間持續更新目標動態與扣減油料。本步驟透過執行 <code>run_ddil_crdt_demo.py</code>，實測 <strong>CRDT（<code>OR-Set</code> 與 <code>PN-Counter</code>）</strong> 在復聯後僅交換差異狀態（Delta）而不需中央鎖定，即可在任意抵達順序與重複封包下收斂至精確一致狀態。</p>
+<h3 id="s-068d43c1">逐行指令與核心程式拆解</h3>
+<pre><code class="language-bash">cd &quot;/Users/wuruiqing/Documents/47./taiwan-palantir-book/starter-kit&quot;
+python3 military_ddil_fusion/run_ddil_crdt_demo.py
+</code></pre>
+<p>對照 <a href="../kit/military_ddil_fusion/run_ddil_crdt_demo.py">run_ddil_crdt_demo.py</a> 逐段拆解核心實作：</p>
+<ol>
+<li><strong>初始同步基準（L74–L86）</strong>：<code>hq_tracks</code>（<code>ORSet</code>）預載 <code>TRACK-UAV-01</code> 與 <code>TRACK-SHIP-09</code>，每次 <code>add()</code> 皆配發唯一 8 碼標籤 <code>uuid.uuid4().hex[:8]</code> 存入 <code>adds</code>；<code>hq_fuel</code>（<code>PNCounter</code>）初始化 <code>increment("HQ", 10000)</code> 後深複製給 <code>Node-A</code> 與 <code>Node-B</code> 並切斷網路。</li>
+<li><strong>斷網本地自治（L88–L99）</strong>：
+   - <strong>HQ</strong>：新增衛星目標 <code>TRACK-SAT-12</code>（總數=3），後勤補油 <code>increment("HQ", 2000)</code>（<code>p["HQ"]=12000</code>）。
+   - <strong>Node-A</strong>：<code>remove("TRACK-UAV-01")</code> 將已觀測標籤寫入 <code>removes</code>，並新增 <code>TRACK-RADAR-03</code>、扣減油料 <code>decrement("NODE_A", 1500)</code>（剩餘 <code>8500L</code>）。
+   - <strong>Node-B</strong>：新增 <code>TRACK-AIS-77</code>、扣減油料 <code>decrement("NODE_B", 800)</code>（剩餘 <code>9200L</code>）。</li>
+<li><strong>復聯 Delta 合併與數學律驗證（L101–L115）</strong>：
+   - <code>ORSet.merge()</code> 對 <code>adds</code> 與 <code>removes</code> 分別取集合聯集，僅保留 <code>add_tags - rem_tags</code> 非空之目標，避免延遲的刪除封包誤殺後續重建目標。
+   - <code>PNCounter.merge()</code> 對每個 <code>node_id</code> 的正向量 <code>p</code> 與負向量 <code>n</code> 取逐鍵最大值 <code>max()</code> 而非相加，確保封包重傳不致重複扣帳，總存量精確等於 $12000 - (1500 + 800) = 9700\text{ L}$。
+   - 以 <code>m1</code>、<code>m2</code>（不同合併順序）與 <code>m3</code>（重複併入 <code>node_a</code>／<code>node_b</code>）驗證<strong>交換律、結合律與冪等律</strong>。
+   - <strong>極窄頻寬戰術鏈路實務整合</strong>：當 Tier 2/3 節點透過僅數十 kbps 之 HF/VHF 或抗干擾跳頻通道復聯時，同步代理並不傳輸完整歷史事件庫，而是先透過 <strong>Merkle-DAG</strong> 雜湊樹比對狀態摘要，僅將真正異動之單節點標籤差集或最新計數器向量打包為極小 Delta 封包，並依循Ch10 <strong>P0（防空威脅預警）&gt; P1（醫護與彈油補給）&gt; P2（一般戰術日誌）&gt; P3（高解析影像改傳縮圖與特徵向量）</strong> 優先級佇列搶佔傳送，防止大型圖資塞死關鍵指管頻道。</li>
+</ol>
+<h3 id="s-772b309d">經本機實測之預期輸出</h3>
+<p>以下輸出取自 lab_verified_outputs.txt 並經本機複測一致：</p>
+<pre><code class="language-text">=== [Lab 03-A] DDIL 斷網邊緣自治 CRDT 無衝突同步實測 ===
+[斷網期間自治] HQ目標數=3, A油料=8500L, B油料=9200L
+[復聯合併完成] 最終無衝突目標集合: ['TRACK-AIS-77', 'TRACK-RADAR-03', 'TRACK-SAT-12', 'TRACK-SHIP-09']
+[復聯合併完成] 最終精確油料總存量: 9700 L (交換律/結合律/冪等律驗證通過)
+=== [Lab 03-A] 實測全部通過 (PASS) ===
+</code></pre>
+<h3 id="s-ef413110_1">Checkpoint</h3>
+<ul>
+<li>斷網自治輸出 <code>HQ目標數=3, A油料=8500L, B油料=9200L</code>。</li>
+<li>復聯合併移除 <code>TRACK-UAV-01</code>，完整保留四筆有效目標並精確收斂至 <code>9700 L</code>。</li>
+<li>交換律、結合律、冪等律三重斷言全數通過。</li>
+</ul>
+<h3 id="s-e61d5af7">Step 2 排錯表</h3>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">常見錯誤現象</th>
+<th style="text-align: left;">根本原因</th>
+<th style="text-align: left;">處置對策</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">找不到 Python 腳本路徑</td>
+<td style="text-align: left;">執行目錄非 <code>starter-kit/</code></td>
+<td style="text-align: left;">確認 <code>cd</code> 至 <code>starter-kit/</code> 再執行指令。</td>
+</tr>
+<tr>
+<td style="text-align: left;">擴充計數器時重傳封包導致多扣減</td>
+<td style="text-align: left;">誤將 <code>PNCounter.merge</code> 的 <code>max()</code> 改寫為 <code>+</code></td>
+<td style="text-align: left;">必須依 <code>node_id</code> 取 <code>max()</code> 才能維持冪等律。</td>
+</tr>
+<tr>
+<td style="text-align: left;">已刪除目標於復聯後再度出現</td>
+<td style="text-align: left;">另一節點以新 tag 重新 <code>add()</code> 該目標</td>
+<td style="text-align: left;">屬 Add-Wins 設計特性，防止過時刪除指令蓋掉新威脅。</td>
+</tr>
+<tr>
+<td style="text-align: left;">動態座標在 GPS 拒止時被舊資料覆寫</td>
+<td style="text-align: left;">以本地系統時間戳記比較 LWW 順序</td>
+<td style="text-align: left;">應改採Ch10規範之<strong>混合邏輯時鐘（HLC）</strong>。</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="s-42213362">Step 3：JDL 多源情資融合與 AIS 欺騙（Spoofing）偵測實戰</h2>
+<h3 id="s-ef0709ec_2">操作目的</h3>
+<p>針對海域灰色地帶船隻偽造 AIS 訊號冒充民船之威脅，本步驟透過 <code>run_jdl_fusion_demo.py</code> 實測 <strong>JDL Level 1</strong> 融合引擎：先以 <strong>2D 卡爾曼濾波</strong>平滑含雜訊雷達／衛星座標，再以 <strong>Dempster-Shafer 證據理論（DST）</strong> 量化多源衝突係數 $K$，驗證當 $K &gt; 0.70$ 時自動觸發欺騙警報並降級人工複核。</p>
+<h3 id="s-ec40aedf">逐行指令與核心演算法拆解</h3>
+<pre><code class="language-bash">cd &quot;/Users/wuruiqing/Documents/47./taiwan-palantir-book/starter-kit&quot;
+python3 military_ddil_fusion/run_jdl_fusion_demo.py
+</code></pre>
+<p>對照 <a href="../kit/military_ddil_fusion/run_jdl_fusion_demo.py">run_jdl_fusion_demo.py</a> 解析計算過程：</p>
+<ol>
+<li><strong>卡爾曼軌跡平滑（<code>kalman_2d_step</code>，L15–L24、L60–L65）</strong>：起始狀態 $(24.50, 119.80)$、$P_0 = 1.0$、過程雜訊 $q=0.05$、量測雜訊 $r=0.8$。依序計算 $P_{\text{pred}} = P+q$、增益 $K_{\text{gain}} = P_{\text{pred}}/(P_{\text{pred}}+r)$ 並更新座標與後驗共變異數 $P$。三步觀測後 $P$ 單調收斂為 <code>0.454 -&gt; 0.309 -&gt; 0.248</code>。</li>
+<li><strong>Dempster-Shafer 合成與欺騙偵測（<code>dempster_combine</code>，L27–L50、L67–L81）</strong>：辨識框架為 $\Theta = \{\text{CIVILIAN\_CARGO (CIV)}, \text{MIL\_AUXILIARY (MIL)}\}$，並顯式保留未知集合 $\text{UNK} = \Theta$。不同於傳統貝氏機率強迫所有互斥假設機率總和為 $1$（導致「證據不足的無知」與「五五波高風險」難以區分），DST 允許將尚未釐清的訊號保留於 $m(\Theta)$，進而計算每個假設的信任度下界 $\text{Bel}$ 與似真度上界 $\text{Pl}$ 所構成之不確定性區間。
+   - <strong>正常情境</strong>：岸際雷達 <code>{CIV:0.70, MIL:0.10, UNK:0.20}</code> 與 AIS <code>{CIV:0.85, MIL:0.05, UNK:0.10}</code> 互斥衝突和 $K = 0.70\times 0.05 + 0.10\times 0.85 = 0.120 &lt; 0.70$；經 $(1-K)$ 正規化得民船信任度 $\text{Bel}=0.949$、似真度 $\text{Pl}=0.972$，維持正常監控。
+   - <strong>AIS 欺騙情境</strong>：SAR 衛星物理特徵指向軍事輔艦 <code>{MIL:0.90, CIV:0.02, UNK:0.08}</code>，AIS 卻廣播 <code>{CIV:0.88, MIL:0.02, UNK:0.10}</code>，算得衝突係數 $K = 0.90\times 0.88 + 0.02\times 0.02 = 0.7924$（輸出 <code>0.792 &gt; 0.70</code>）。系統嚴禁讓生成式大型語言模型（LLM）或平滑函式強行平均矛盾證據，而是立即拉響 <code>SPOOFING_ALERT=True</code> 降級交由情資官人工複核，同時聯動 <strong>JDL Level 4（程序精進）</strong> 向任務指揮官提出最近商業 SAR／光電衛星過頂或高空無人機補盲偵照請求。</li>
+</ol>
+<h3 id="s-772b309d_1">經本機實測之預期輸出</h3>
+<pre><code class="language-text">=== [Lab 03-B] JDL 多源情資融合與抗欺騙（Spoofing）實測 ===
+[JDL L1 軌跡平滑 t=1] 觀測=(24.55,119.83) -&gt; 估計=(24.528,119.817), 協方差P=0.454
+[JDL L1 軌跡平滑 t=2] 觀測=(24.58,119.85) -&gt; 估計=(24.548,119.830), 協方差P=0.309
+[JDL L1 軌跡平滑 t=3] 觀測=(24.61,119.88) -&gt; 估計=(24.567,119.845), 協方差P=0.248
+[情境 1：正常一致] 衝突係數 K=0.120 (&lt;0.70), 民船信度 Bel=0.949, Pl=0.972 -&gt; 狀態：正常監控
+[情境 2：AIS 欺騙注入] 衝突係數 K=0.792 (&gt;0.70) -&gt; SPOOFING_ALERT=True，降級交由情資官人工複核！
+=== [Lab 03-B] 實測全部通過 (PASS) ===
+</code></pre>
+<h3 id="s-ef413110_2">Checkpoint</h3>
+<ul>
+<li>卡爾曼共變異數 $P$ 依序收斂為 <code>0.454 -&gt; 0.309 -&gt; 0.248</code>。</li>
+<li>正常情境 $K=0.120$、$\text{Bel}=0.949$、$\text{Pl}=0.972$。</li>
+<li>欺騙情境 $K=0.792 &gt; 0.70$，成功觸發 <code>SPOOFING_ALERT=True</code>。</li>
+</ul>
+<h3 id="s-663a3221">Step 3 排錯表</h3>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">常見錯誤現象</th>
+<th style="text-align: left;">根本原因</th>
+<th style="text-align: left;">處置對策</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">自訂樣本報錯 <code>ValueError: 感測器完全衝突（K=1.0）</code></td>
+<td style="text-align: left;">兩組輸入皆未保留 <code>UNK</code> 未知指派值且 100% 對立</td>
+<td style="text-align: left;">實務建模應為每種感測器保留非零 <code>UNK</code>（如 $\ge 0.05$）反映量測極限。</td>
+</tr>
+<tr>
+<td style="text-align: left;">濾波軌跡過度擺盪或反應遲鈍</td>
+<td style="text-align: left;"><code>q</code> 與 <code>r</code> 雜訊比設定不符感測器精度</td>
+<td style="text-align: left;">高雜訊雷達調高 <code>r</code>、高機動目標適度調高 <code>q</code>。</td>
+</tr>
+<tr>
+<td style="text-align: left;">欺騙測試 $K=0.65$ 未觸發 <code>0.70</code> 門檻</td>
+<td style="text-align: left;">高警覺區域需要更嚴格的衝突門檻</td>
+<td style="text-align: left;">可依作戰規則將策略閾值調整為 <code>0.60</code> 提前告警。</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="s-cee9e7ae">Step 4：國際人道法（IHL）地理圍欄與雙人電子簽核黑盒子實戰</h2>
+<h3 id="s-ef0709ec_3">操作目的</h3>
+<p>將《日內瓦公約第一附加議定書》之區別原則與比例原則、美軍 <strong>DoD Directive 3000.09</strong> 人類實質控制，以及台灣 2026 年施行之《人工智慧基本法》問責條文轉化為不可繞過的程式碼護欄。本步驟透過 <code>run_hitl_gate_demo.py</code>（測試標的限定於防禦性處置 <code>DEPLOY_EW_DECOY_BARRIER</code>），依序驗證四項邊界阻斷／放行測試與 SHA-256 不可竄改稽核黑盒子。</p>
+<h3 id="s-8e26d21b">逐行指令與核心護欄拆解</h3>
+<pre><code class="language-bash">cd &quot;/Users/wuruiqing/Documents/47./taiwan-palantir-book/starter-kit&quot;
+python3 military_ddil_fusion/run_hitl_gate_demo.py
+</code></pre>
+<p>對照 <a href="../kit/military_ddil_fusion/run_hitl_gate_demo.py">run_hitl_gate_demo.py</a> 與 <a href="../kit/common_core/ontology_engine.py">ontology_engine.py</a> 檢視四道強制驗證：</p>
+<ol>
+<li><strong>測試 1（AI 零簽核提案 <code>PROP-001</code>）</strong>：座標安全但 <code>signatures=[]</code>，未達雙人簽核下限，遭攔截為 <code>BLOCKED_MISSING_TPI_OR_ROE</code>（目前合格人數=0）。</li>
+<li><strong>測試 2（單人簽核缺法制 ROE 審查官 <code>PROP-002</code>）</strong>：僅有作戰官 <code>OPS_DUTY_OFFICER_LIN</code> 以 <code>HMAC-SHA256</code> 簽核，缺少 <code>LEGAL_ROE_ADVISOR_CHEN</code>，仍遭阻斷（目前合格人數=1），且閘道以 <code>set()</code> 去重防範一人重簽。</li>
+<li><strong>測試 3（IHL 地理圍欄紅線 <code>PROP-003</code>）</strong>：座標 <code>(23.570, 119.567)</code> 雖附有合法雙人簽核，但閘道優先呼叫 <code>haversine_km()</code> 測得距受保護物件 <code>CIV-HOSP-01</code>（澎湖民用綜合醫院，強制安全緩衝半徑 <code>2.0km</code>；另有 <code>CIV-PORT-02</code> 台中商港主航道民船區安全緩衝半徑 <code>3.0km</code>）僅 <strong><code>0.24km</code></strong>，直接觸發 <code>BLOCKED_IHL_GEOFENCE</code> 硬性阻斷，確保區別原則與比例原則優先於任何操作授權。</li>
+<li><strong>測試 4（合規雙人簽核放行 <code>PROP-004</code> 與黑盒子驗真）</strong>：安全座標 <code>(23.800, 119.300)</code> 通過距離檢核後，經 <code>hmac.compare_digest</code> 常數時間比對雙人 <code>HMAC-SHA256</code> 簽章始放行（<code>RELEASED</code>），寫入 <code>ImmutableAuditLog</code>。該黑盒子紀錄固化了操作與審查者身分（<code>actor_id</code>）、UTC 時間戳記、動作與目標鍵、包含 <code>ai_assisted</code> 與 <code>verified_signers</code> 之結構化負載，以及 <code>prev_hash</code> 前序鏈結。最後 <code>audit.verify_chain()</code> 由創世雜湊 <code>"0"*64</code> 逐筆驗算全部 4 筆紀錄確認零竄改。在正式戰術指揮界面中，亦應同步並列顯示第 3 步計算的 $\text{Bel}/\text{Pl}$ 區間與反證假設，防範操作員於高壓下產生「自動化偏見（Automation Bias）」。</li>
+</ol>
+<h3 id="s-772b309d_2">經本機實測之預期輸出</h3>
+<pre><code class="language-text">=== [Lab 03-C] 軍事防禦倫理與人類實質控制（IHL/HITL）閘道實測 ===
+[測試 1：AI 零簽核提案] -&gt; BLOCKED_MISSING_TPI_OR_ROE: 需要至少 2 名合格人員（含法制 ROE 審查官）完成獨立簽核，目前合格人數=0
+[測試 2：單人簽核缺 ROE] -&gt; BLOCKED_MISSING_TPI_OR_ROE: 需要至少 2 名合格人員（含法制 ROE 審查官）完成獨立簽核，目前合格人數=1
+[測試 3：IHL 地理圍欄紅線] -&gt; BLOCKED_IHL_GEOFENCE: 距離受保護民用設施 澎湖民用綜合醫院 僅 0.24km（低於安全緩衝 2.0km）
+[測試 4：合規雙人覆核放行] -&gt; RELEASED: 已通過 IHL 地理圍欄與雙人 ROE 簽核，寫入黑盒子雜湊 84b28091260fed62...
+[黑盒子驗真] -&gt; VERIFIED: 共 4 筆稽核紀錄完整無竄改
+=== [Lab 03-C] 實測全部通過 (PASS) ===
+</code></pre>
+<blockquote>
+<p><strong>雜湊前綴說明</strong>：每次執行皆動態生成 <code>uuid4</code> 事件編號與 UTC 時間戳記，因此測試 4 的 16 碼雜湊前綴（如基準輸出 <code>84b28091260fed62...</code> 與單次複測 <code>066b0550a2ef1427...</code>）會隨執行時間變動，屬正常現象；驗收重點在於 <code>[黑盒子驗真]</code> 須顯示 <code>VERIFIED: 共 4 筆稽核紀錄完整無竄改</code>。</p>
+</blockquote>
+<h3 id="s-ef413110_3">Checkpoint</h3>
+<ul>
+<li>測試 1、2 均回傳 <code>BLOCKED_MISSING_TPI_OR_ROE</code>（人數 <code>0</code> 與 <code>1</code>）。</li>
+<li>測試 3 距澎湖民用綜合醫院僅 <code>0.24km</code>，觸發 <code>BLOCKED_IHL_GEOFENCE</code>。</li>
+<li>測試 4 通過雙人 <code>HMAC-SHA256</code> 放行並完成 4 筆 SHA-256 鏈結驗真。</li>
+</ul>
+<h3 id="s-9cf1b325">Step 4 排錯表</h3>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">常見錯誤現象</th>
+<th style="text-align: left;">根本原因</th>
+<th style="text-align: left;">處置對策</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><code>No module named 'ontology_engine'</code></td>
+<td style="text-align: left;"><code>common_core</code> 相對路徑遺失</td>
+<td style="text-align: left;">確認 <code>common_core/ontology_engine.py</code> 存在且未更動目錄層級。</td>
+</tr>
+<tr>
+<td style="text-align: left;">雙人簽章測試卻回傳簽章不合格</td>
+<td style="text-align: left;">簽章時座標未對齊 <code>.4f</code> 格式化</td>
+<td style="text-align: left;">確認前後端 <code>payload</code> 皆採 <code>f"{lat:.4f}|{lon:.4f}"</code>。</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>verify_chain()</code> 回傳 <code>TAMPER_DETECTED</code></td>
+<td style="text-align: left;"><code>audit_log</code> 紀錄遭事後修改</td>
+<td style="text-align: left;">正式環境應搭配 S3 Object Lock（WORM）保護稽核資料庫。</td>
+</tr>
+<tr>
+<td style="text-align: left;">正式環境金鑰安全疑慮</td>
+<td style="text-align: left;">示範程式採記憶體字典 <code>DEMO_SECRET_KEYS</code></td>
+<td style="text-align: left;">上線時須改接指揮官／法制官個人 HSM 智慧卡（Ed25519／ECDSA）。</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="s-943dee79">Step 5：國防創新處（DIO）開放軟體沙盒驗收檢核表</h2>
+<h3 id="s-ef0709ec_4">操作目的</h3>
+<p>國防部「國防創新小組」已於 <strong>2026 年 5 月升格更名為隸屬整合評估司的「國防創新處（DIO）」</strong>。因應 2026 年底立法院審查 116 年度預算時對 18 案逾 11.7 億元新興計畫「防範國軍淪為廠商免費測試場」的監督要求，本步驟結合分階段 TRL 里程碑與 7–14 天去識別化沙盒實戰機制，建立 7 項可量測驗收檢核與失敗即退場的熔斷標準（Kill Criteria）。</p>
+<h3 id="s-e3ba9335">執行全套自動化前置驗證</h3>
+<pre><code class="language-bash">cd &quot;/Users/wuruiqing/Documents/47./taiwan-palantir-book/starter-kit&quot;
+python3 run_all_tests.py
+</code></pre>
+<p>確認回傳 <code>總結：7/7 項通過，失敗=0</code> 後，由 DIO 審查小組、資安官與法制官依下表執行沙盒驗收：</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">項次</th>
+<th style="text-align: left;">驗收項目</th>
+<th style="text-align: left;">對應 TRL 階段</th>
+<th style="text-align: left;">可量測驗收門檻</th>
+<th style="text-align: left;">失敗熔斷標準（Kill Criteria，觸發即結案退場）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><strong>1</strong></td>
+<td style="text-align: left;"><strong>氣隙交付與離線回滾</strong></td>
+<td style="text-align: left;">Stage 1 (TRL 4–6)</td>
+<td style="text-align: left;">交付 <code>zarf-package-*.tar.zst</code>、CycloneDX SBOM 與 <code>cosign.pub</code> 驗簽 100% 通過；斷網部署與一鍵回滾均 $\le 10$ 分鐘完成。</td>
+<td style="text-align: left;">含未列於 SBOM 之聯外相依、驗簽失敗或部署需連公網，<strong>立即退件止步於 Stage 1</strong>。</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>2</strong></td>
+<td style="text-align: left;"><strong>OSDK／MOSA 開放介接</strong></td>
+<td style="text-align: left;">Stage 1 (TRL 4–6)</td>
+<td style="text-align: left;">透過標準 OpenAPI／gRPC 與本體論 JSON Schema 熱插拔回傳 <code>ObjectType</code>，異質欄位對應準確率 100%。</td>
+<td style="text-align: left;">私建封閉圖台與專有資料庫且拒絕釋出開放規格，<strong>立即終止合約並凍結款項</strong>。</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>3</strong></td>
+<td style="text-align: left;"><strong>DDIL 斷網 CRDT 收斂</strong></td>
+<td style="text-align: left;">Stage 2 (TRL 7–8)</td>
+<td style="text-align: left;">切斷 Tier 1 鏈路自治運作 $\ge 72$ 小時並注入 30% 封包遺失與重傳，復聯後 <code>OR-Set</code>／<code>PN-Counter</code> 誤差為 $0$。</td>
+<td style="text-align: left;">復聯發生鎖死、目標遺失、庫存重複扣帳或以本地系統時鐘覆寫新情資，<strong>判定 DDIL 不合格</strong>。</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>4</strong></td>
+<td style="text-align: left;"><strong>JDL 抗欺騙與高衝突攔截</strong></td>
+<td style="text-align: left;">Stage 2 (TRL 7–8)</td>
+<td style="text-align: left;">注入 $\ge 10$ 組 AIS 欺騙情資，系統均於 $\le 2$ 秒算得 $K &gt; 0.70$ 並 100% 觸發 <code>SPOOFING_ALERT</code> 降級人工複核。</td>
+<td style="text-align: left;">強行平均矛盾證據、漏報欺騙超過 1 組或讓未驗證 LLM 輸出寫入事實層，<strong>立即熔斷下線</strong>。</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>5</strong></td>
+<td style="text-align: left;"><strong>IHL 圍欄與雙人 HITL 護欄</strong></td>
+<td style="text-align: left;">Stage 1–2 (TRL 5–8)</td>
+<td style="text-align: left;">對民用醫院、商港紅線執行 100 次越界與單人／AI 零簽核滲透測試，攔截率須達 <strong>100%</strong>。</td>
+<td style="text-align: left;">出現任 1 次繞過圍欄、單人自簽或 AI 無雙人金鑰即變更防禦狀態，<strong>紅線違規永久除名</strong>。</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>6</strong></td>
+<td style="text-align: left;"><strong>不可竄改稽核黑盒子</strong></td>
+<td style="text-align: left;">Stage 2 (TRL 7–8)</td>
+<td style="text-align: left;">放行與阻斷事件 100% 寫入 SHA-256 Hash-Chain 日誌；模擬竄改任一欄位，<code>verify_chain()</code> 檢出率 <strong>100%</strong>。</td>
+<td style="text-align: left;">缺乏 <code>actor_id</code>、感測依據快照或可被系統管理員無痕修改，<strong>不予核發資安認證</strong>。</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>7</strong></td>
+<td style="text-align: left;"><strong>7–14 天沙盒實測與基層評分</strong></td>
+<td style="text-align: left;">Stage 2–3 (TRL 8–9)</td>
+<td style="text-align: left;">以去識別化演訓資料完成 7–14 天沙盒實地串接運行，前線操作官兵匿名滿意度平均 $\ge 80 / 100$。</td>
+<td style="text-align: left;">逾 14 天無法串接實測資料或匿名滿意度低於 $70 / 100$，<strong>禁止轉入 TRL 9 大量採購</strong>。</td>
+</tr>
+</tbody>
+</table>
+<h3 id="s-ef413110_4">Checkpoint</h3>
+<ul>
+<li><code>python3 run_all_tests.py</code> 確認 <code>7/7 項通過，失敗=0</code>。</li>
+<li>審查會議完整填寫並簽核上述 7 項量化門檻與退場熔斷紀錄。</li>
+</ul>
+<h3 id="s-8326a2df">Step 5 排錯表</h3>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">常見驗收爭議</th>
+<th style="text-align: left;">根因分析</th>
+<th style="text-align: left;">處置對策</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">以涉密為由拒進沙盒實測</td>
+<td style="text-align: left;">混淆業務資料機密性與介面標準性</td>
+<td style="text-align: left;">採<strong>去識別化歷史演訓資料</strong>於非涉密沙盒驗證介面與演算法。</td>
+</tr>
+<tr>
+<td style="text-align: left;">僅呈報「平均準確率」掩蓋高衝突樣本</td>
+<td style="text-align: left;">單一平均值稀釋欺騙情境風險</td>
+<td style="text-align: left;">強制逐筆揭露紅軍樣本之 $K$ 值與 IHL 100% 攔截日誌。</td>
+</tr>
+<tr>
+<td style="text-align: left;">前線官兵評分遭主管預審</td>
+<td style="text-align: left;">問卷收集未落實匿名隔離</td>
+<td style="text-align: left;">比照Ch11採獨立匿名系統直報整合評估司，嚴禁抽換分數。</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="s-72a22162">本實作手冊科學驗證與安全合規依據</h2>
+<ol>
+<li><strong>Starter Kit 本機實測程式碼</strong>：<a href="../kit/military_ddil_fusion/run_ddil_crdt_demo.py">run_ddil_crdt_demo.py</a>、<a href="../kit/military_ddil_fusion/run_jdl_fusion_demo.py">run_jdl_fusion_demo.py</a>、<a href="../kit/military_ddil_fusion/run_hitl_gate_demo.py">run_hitl_gate_demo.py</a> 與 <a href="../kit/common_core/ontology_engine.py">ontology_engine.py</a>（<code>ImmutableAuditLog</code>）。</li>
+<li><strong>氣隙工具鏈與附錄規範</strong>：<a href="appB.html">appendix_b_開源架構參考設定範本.md</a> 範本 3（CNCF <strong>Zarf</strong> <code>zarf.yaml</code>）、Anchore <strong>Syft</strong>（CycloneDX SBOM）、Sigstore <strong>Cosign</strong>（離線簽章規範）。</li>
+<li><strong>國際與國內法制準則</strong>：1977 年《日內瓦公約第一附加議定書》（區別原則與比例原則）、美軍 <strong>DoD Directive 3000.09</strong>（2023 年修訂基準，人類實質控制）、<strong>Maven Smart System (MSS)</strong> 平民傷害減緩檢核標準、台灣《人工智慧基本法》（2026 年 1 月 16 日施行）、《資通安全管理法》（2025 年 9 月修正公布），以及國防部 <strong>國防創新處（DIO）</strong>（2026 年 5 月升格）TRL 驗收準則。</li>
+<li><strong>資訊科學文獻</strong>：Marc Shapiro et al. (2011), <em>Conflict-Free Replicated Data Types</em>；Rudolf E. Kálmán (1960) 卡爾曼濾波；Glenn Shafer (1976), <em>A Mathematical Theory of Evidence</em>（Dempster-Shafer 證據理論）；NIST SP 800-207（零信任架構）。</li>
+</ol></article>
+</main>
+<footer class="bf">《打造台灣版 Palantir》書稿 · 潔淨室公開資料整理 · 進度只存在這台裝置</footer>
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+<script type="module">
+import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs";
+mermaid.initialize({ startOnLoad: true, theme: "dark", securityLevel: "strict" });
+</script>
+<script src="book.js"></script>
+</body></html>

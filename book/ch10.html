@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>台灣自主軍事指管架構：DDIL 韌性、多源情資融合與跨密等隔離｜台灣版 Palantir 自學地圖</title>
+<link rel="stylesheet" href="book.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+</head><body data-slug="ch10" data-kind="read">
+<header class="bh"><a class="back" href="../index.html#/track/mil">← 回到軍隊指揮決策篇</a><span class="bt">Ch10</span></header>
+<main class="doc">
+<aside class="toc"><div class="toch">本篇段落</div><ol><li><a href="#s-8d336e49">一、台海戰場環境限制與潔淨室架構原則</a></li><li><a href="#s-03fc1ad7">二、DDIL 三層邊緣自治與同步架構</a></li><li><a href="#s-33936cbf">三、科學驗證的多源情資融合（Multi-INT Fusion）</a></li><li><a href="#s-fd44999c">四、跨機密等級安全域隔離（Cross-Domain Solutions）</a></li><li><a href="#s-3c29000b">五、工程落地評估：前置條件、成本級距、失敗模式與防呆護欄</a></li><li><a href="#s-59493d71">六、本篇科學驗證與參考依據</a></li></ol><button id="markRead" class="primary">標記讀完 +20 XP</button></aside>
+<article><h1 id="s-0d0f1119">Ch10：台灣自主軍事指管架構：DDIL 韌性、多源情資融合與跨密等隔離</h1>
+<blockquote>
+<p><strong>導讀提要</strong></p>
+<p>台海防衛作戰面對的是全球少見的極端地理與電磁雙重挑戰：僅約一百三十至兩百公里的狹窄海峽大幅壓縮防空與制海預警時間；跨海聯外海底電纜與固定指管中心在第一擊下存在高度物理與網路毀傷風險；全面性的電子作戰（EW）與全球導航衛星系統（GNSS/GPS）拒止或欺騙，更可能讓依賴集中式雲端與穩定衛星授時的傳統系統在開戰數小時內失效。本篇依據 <strong>Clean-Room（潔淨室）架構設計原則</strong>，完全基於公開資訊科學標準與開源安全規範，提出「台灣自主韌性防衛指管架構（Taiwan Resilient C4ISR Ontology）」的工程藍圖：涵蓋三層 <strong>DDIL 邊緣自治與 CRDT 零衝突同步</strong>、結合 <strong>JDL Level 0–4 與 Dempster-Shafer 證據理論</strong>的抗欺騙多源融合管線，以及採用 <strong>Bell-LaPadula 保密模型與硬體單向資料二極體</strong>的跨密等安全隔離機制。</p>
+</blockquote>
+<hr />
+<h2 id="s-8d336e49">一、台海戰場環境限制與潔淨室架構原則</h2>
+<p>在設計台灣的軍事指揮管制（C4ISR）架構前，工程師必須先拋棄所有來自商業雲端軟體的「樂觀假設」——沒有無窮盡的光纖頻寬、沒有隨時可連回總部資料庫的 5G 網路、沒有永不漂移的 GPS 原子鐘授時，也沒有絕對安全無虞的固定機房。台海防禦的系統架構必須建立在三個殘酷的前提之上：</p>
+<ol>
+<li><strong>極短戰略縱深與壓縮預警</strong>：面對當面飛彈與無人載具威脅，防禦方從偵獲異常動態到完成防護部署的時間窗口常以分鐘計，軟體架構不允許經歷多層人工轉檔與批處理延遲。</li>
+<li><strong>首波物理與通訊截斷風險</strong>：一旦聯外海底電纜受損、衛星通訊遭到高功率干擾或特定固定節點遭物理破壞，各作戰區與外離島必須具備「孤島自治（Autonomous Island Operation）」能力，絕不能因中心失聯而陷入指令真空。</li>
+<li><strong>電磁頻譜與 GNSS 拒止（EW / GPS-Denied）</strong>：當衛星定位訊號遭蓋台或刻意欺騙（Spoofing）時，仰賴純粹 NTP/GPS 牆上時間戳記（Wall-clock Timestamp）的分散式資料庫會發生時序錯亂，導致最新敵情被舊資料覆寫。</li>
+</ol>
+<p>同時，記取早年 Palantir 與 i2 Analyst's Notebook 長達數年營業秘密訴訟的教訓，台灣自主指管系統必須嚴守 <strong>Clean-Room 潔淨室工程原則</strong>：絕不逆向工程或複製任何商業專有程式碼，而是以 W3C 語意標準、CNCF 開源氣隙部署工具鏈、經典資料融合數學模型與零信任密碼學規範，組裝出完全掌握原始碼、無授權斷供風險的本土指管骨幹。</p>
+<hr />
+<h2 id="s-03fc1ad7">二、DDIL 三層邊緣自治與同步架構</h2>
+<p>針對 <strong>DDIL（Denied 斷網、Degraded 降級、Intermittent 間歇、Limited-Bandwidth 低頻寬）</strong> 環境，系統必須揚棄傳統「中心主庫、邊緣瘦客戶端」的單點拓撲，改採<strong>分層對等自治架構</strong>：</p>
+<h3 id="s-320c16b0">1. 三層戰術運算拓撲</h3>
+<ul>
+<li><strong>Tier 1：指揮中心雲（Strategic Core）</strong>
+  部署於具備高度物理抗炸防護、異地備援電力與專屬骨幹網的戰略指揮中心（架構設計對應強固型 Kubernetes 叢集）。負責維護全域作戰本體論歷史基準、跨軍種兵棋推演（Scenarios）、商業遙測衛星過頂排程與跨國盟友協同情資介面。</li>
+<li><strong>Tier 2：作戰區／艦隊中繼節點（Tactical Edge Cluster）</strong>
+  部署於本島各作戰區機動指揮車、海上主力艦艇戰情室或離島強固掩體內的邊緣伺服器叢集（對應美軍 TITAN 車載機動情資節點的分散精神）。該節點常駐精簡版作戰本體論與本地推理模型；當上行鏈結中斷時，Tier 2 立即自動切換為該責任區的權威協調核心，維持轄內雷達、防空飛彈與無人機的共同作戰圖像（COP）。</li>
+<li><strong>Tier 3：前線單兵／機動車輛微節點（Disconnected Edge）</strong>
+  部署於機動雷達車、防空發射車、岸置反艦陣地、無人載具導控站與單兵強固平板（低功耗運算節點）。微節點內建離線地理空間向量圖磚、本地端小規模事件儲存（Event Log），並透過慣性導航（INS）與視覺里程計在 GPS 拒止環境下維持自身座標推定，可在完全斷網下獨立運作數日至數週。</li>
+</ul>
+<h3 id="s-8035301a">2. CRDT 與混合邏輯時鐘：斷網自治後的零衝突合併</h3>
+<p>當 Tier 2 與 Tier 3 節點在斷網期間各自獨立寫入新情資（例如甲偵察班標記了某處登陸異常點，乙雷達車同時更新了敵艦航跡），一旦通訊恢復，傳統關聯式資料庫的主從複製（Master-Slave Replication）會爆發大量寫入衝突而鎖死或丟棄資料。</p>
+<p>為重現當年 Gotham <strong>Nexus Peering</strong> 在阿富汗前哨解決跨伺服器資料調和的核心能力，台灣自主本體論採用資訊科學中具嚴格數學保證的 <strong>CRDT（Conflict-free Replicated Data Types，無衝突複製資料型別）</strong>。基於狀態的 CRDT（CvRDT）在數學上構成一個<strong>有界併半格（Bounded Join-Semilattice $\langle S, \sqcup \rangle$）</strong>，其合併運算子 $\sqcup$ 滿足交換律（$a \sqcup b = b \sqcup a$）、結合律（$(a \sqcup b) \sqcup c = a \sqcup (b \sqcup c)$）與冪等律（$a \sqcup a = a$）。這確保無論無線封包以何種順序到達、或因干擾重複傳送多少次，所有節點在通訊恢復後必然收斂至完全一致的狀態（<strong>強最終一致性, Strong Eventual Consistency</strong>），無需中央協調鎖。</p>
+<p>在作戰本體論物件的設計上，應依語意屬性指派對應的 CRDT 型別：
+- <strong>作戰單位、障礙物與偵獲物件集合</strong>：採用 <strong>OR-Set（Observed-Remove Set）</strong>，對每次新增賦予全域唯一標籤（UUID + NodeID），避免「網路延遲的刪除指令誤殺同時段剛重建的目標」。
+- <strong>彈藥、油料與血庫存量</strong>：採用 <strong>PN-Counter（Positive-Negative Counter）</strong>，分別累加消耗量與補給量向量，確保多次離線扣帳與跨營區調撥合併後總帳精準無誤。
+- <strong>實體最新動態座標與任務狀態</strong>：採用 <strong>LWW-Element-Set（Last-Write-Wins）</strong>，但為防範 GPS 拒止導致本地系統時鐘漂移（Clock Skew），嚴格禁止使用單純本地系統時間，而必須改採 <strong>混合邏輯時鐘（Hybrid Logical Clock, HLC）</strong> 結合節點優先權重作為因果偏序（Causal Partial Order）依據。</p>
+<h3 id="s-9b662e19">3. 優先級差異壓縮同步與 Zarf 氣隙部署</h3>
+<p>戰場殘餘頻寬往往極度珍貴（如 HF/VHF 或抗干擾跳頻通道僅剩數十 kbps）。三層同步引擎必須實作<strong>優先級差異壓縮（Priority-Aware Delta Sync）</strong>：節點間透過 <strong>Merkle-DAG</strong> 雜湊樹交換狀態摘要，僅針對確實出現差異的節點分支計算增量 Delta 封包；並以硬性服務品質（QoS）佇列排序：<strong>P0（防空威脅預警與交戰禁區變更）&gt; P1（醫護後送與關鍵彈藥告急）&gt; P2（一般戰術日誌）&gt; P3（高解析影像改傳特徵向量與縮圖，原圖留存邊緣按需提取）</strong>，搭配 Protobuf 二進位序列化與向量航跡幾何簡化（如 Douglas-Peucker 演算法），確保重要戰情在極窄頻寬下仍具確定性送達能力。</p>
+<p>在軟體更新與資安維運層面，為了在完全隔離網際網路的氣隙（Air-gapped）環境下實現類似 Palantir <strong>Apollo</strong> 與 <strong>Rubix</strong> 的跨環境持續部署能力，架構採用開源標準工具 <strong>Zarf</strong>（Declarative Air-Gap Kubernetes Package Manager）。所有本體論引擎更新、AI 推理容器映像檔、交戰規則策略包（OPA Policies）與 <strong>SBOM（軟體物料清單）</strong>，皆在後方高安全開發環境打包為單一不可變氣隙套件，並以 <strong>Sigstore / Cosign</strong> 進行離線密碼學簽章。當套件透過加密實體載體送達 Tier 2 或 Tier 3 節點時，本地 Zarf 代理程式僅在驗簽通過、且環境合規檢核（類似 Apollo Release Channel 閘門）無誤後才執行滾動更新，徹底杜絕戰時軟體供應鏈遭植入後門的風險。</p>
+<pre class="mermaid">flowchart TD
+    subgraph T1[&quot;Tier 1: 指揮中心雲 (Strategic Core)&quot;]
+        T1A[&quot;全域作戰本體論核心與戰略推演&quot;]
+        T1B[&quot;衛星重訪排程與全域 Merkle-DAG 同步&quot;]
+        T1C[&quot;氣隙封裝中心 (Zarf + Cosign 簽章)&quot;]
+    end
+
+    subgraph Link1[&quot;降級/間歇骨幹網路 (微波/衛星/光纖備援)&quot;]
+        L1[&quot;優先級 Delta 同步佇列 (P0 威脅 &gt; P1 後勤 &gt; P2 日誌)&quot;]
+    end
+
+    subgraph T2[&quot;Tier 2: 作戰區/艦隊中繼節點 (Tactical Edge Cluster)&quot;]
+        T2A[&quot;區域本體論自治核心 (強固型 K8s 叢集)&quot;]
+        T2B[&quot;CRDT 狀態合併引擎 (OR-Set / PN-Counter / HLC-LWW)&quot;]
+        T2C[&quot;本地 Zarf 代理與 SBOM 驗簽閘門&quot;]
+    end
+
+    subgraph Link2[&quot;極低頻寬/抗干擾戰術資料鏈 (DDIL)&quot;]
+        L2[&quot;離線物理載體或戰術跳頻通道&quot;]
+    end
+
+    subgraph T3[&quot;Tier 3: 前線單兵/機動車輛微節點 (Disconnected Edge)&quot;]
+        T3A[&quot;本地圖資快取與事件儲存 (Offline Event Log)&quot;]
+        T3B[&quot;GPS 拒止備援導航 (INS 慣性 + 視覺里程計)&quot;]
+        T3C[&quot;前線感測標註與離線 CRDT 暫存&quot;]
+    end
+
+    T1A &lt;--&gt; T1B
+    T1B &lt;--&gt; L1
+    L1 &lt;--&gt; T2B
+    T2A &lt;--&gt; T2B
+    T1C -.-&gt;|&quot;加密實體載體/單向派送&quot;| T2C
+    T2C --&gt; T2A
+    T2B &lt;--&gt; L2
+    L2 &lt;--&gt; T3C
+    T3A &lt;--&gt; T3C
+    T3B --&gt; T3C
+</pre>
+
+<p><em>圖 10-1：台灣自主指管架構三層 DDIL 邊緣自治與零衝突同步拓撲。</em></p>
+<hr />
+<h2 id="s-33936cbf">三、科學驗證的多源情資融合（Multi-INT Fusion）</h2>
+<p>在多變的台海灰色地帶襲擾與高強度電磁對抗環境下，單靠單一感測器極易被欺敵手段誤導；更危險的是，若直接將未經統計檢驗的異質文本或影像交由生成式大型語言模型（LLM）摘要為戰情簡報，LLM 的機率性生成本質極可能產生<strong>AI 幻覺（Hallucination）</strong>——在戰場上憑空捏造不存在的船艦編隊或錯誤座標。</p>
+<p>因此，本架構嚴格禁止生成式 AI 直接寫入作戰事實層，而是依據美國國防部資料融合聯合實驗室確立的 <strong>JDL 資料融合模型（JDL Data Fusion Model, Level 0–4）</strong> 建構可驗證、可追溯的數學融合管線：</p>
+<h3 id="s-e82e92e9">1. JDL Level 0–4 融合分層</h3>
+<ul>
+<li><strong>Level 0（子物件資料評估，Sub-Object Data Assessment）</strong>：對所有異質原始感測輸入進行物理校正、雜訊濾除與時空對齊。例如對商業 SAR（合成孔徑雷達）影像進行幾何正射校正與斑點雜訊濾波；解析岸際雷達回波與海巡 <strong>AIS（船舶自動識別系統）</strong> 報文封包格式；對戰術無人機光電影像進行目標邊界框提取與座標反投影；並對 OSINT 社群回報文本執行結構化命名實體辨識與來源信譽加權。</li>
+<li><strong>Level 1（物件評估，Object Assessment）</strong>：將各類觀測訊號關聯（Data Association）至本體論中的單一物理實體（如 <code>Vessel</code>、<code>Aircraft</code> 或 <code>MobileLauncher</code>），並持續估計其精確運動狀態與目標類別。</li>
+<li><strong>動態航跡關聯：卡爾曼濾波與多假設追蹤（MHT）</strong>。當目標進入島嶼雷達遮蔽區、刻意關閉 AIS 詢答機（Dark Ship）或在電子干擾下出現長達數分鐘的觀測空窗時，系統使用<strong>無跡卡爾曼濾波（Unscented Kalman Filter, UKF）</strong>處理非線性運動模型，持續推演目標狀態向量 $\hat{x}_{k|k}$ 與不確定性共變異數矩陣 $P_{k|k}$；當多艘船隻航跡交叉導致歸屬模糊時，結合<strong>多假設追蹤（Multiple Hypothesis Tracking, MHT）</strong>保留多個並行航跡假設，直到後續衛星或無人機取得新觀測才剪枝收斂，徹底避免人工目視追蹤常發生的「航跡跳號」錯誤。</li>
+<li><strong>身分不確定性與訊號欺騙量化：貝氏推理與 Dempster-Shafer 證據理論（DST）</strong>。傳統機率模型強迫所有互斥假設的機率總和必須為 $1$，導致在證據不足時「無知（Ignorance）」與「等機率風險」混為一談。為嚴謹量化敵方電子誘餌或 AIS 偽造（Spoofing），系統引入 <strong>Dempster-Shafer 證據理論</strong>：在目標類別辨識框架 $\Theta = \{\text{商船}, \text{軍用登陸艦}, \text{武裝漁船}, \text{誘餌目標}\}$ 上，依各感測器的物理特性指派基本機率指派函數（Basic Probability Assignment, $m: 2^\Theta \to [0, 1]$），明確保留「未確認集合 $m(\Theta)$」代表未知度，最終計算每個假設的<strong>信任度下界（Belief, $\text{Bel}$）</strong>與<strong>似真度上界（Plausibility, $\text{Pl}$）</strong>構成的不確定性區間。更重要的是，當使用 Dempster 組合規則融合兩組感測證據時，系統同步監測<strong>衝突係數 $K$</strong>（Conflict Mass）：例如某目標的 AIS 訊號廣播「民用貨輪（支持率 0.9）」，但岸際雷達測得其航速高達 28 節且編隊呈現標準突擊隊形、同時 SAR 影像測得甲板散射特徵符合高速氣墊載具（支持軍用載具 0.85），此時衝突係數 $K$ 將飆升至警戒閾值（如 $K &gt; 0.6$）。系統<strong>絕不強行平均或掩蓋衝突</strong>，而是立即將該目標標記為 <code>SPOOFING_SUSPECTED（高度疑似訊號欺騙）</code>，並將原始矛盾證據並陳給人類情資官複核。</li>
+<li><strong>Level 2（態勢評估，Situation Assessment）</strong>：在屬性圖譜上透過圖模式匹配與時空共現演算法，將孤立實體提升為戰術關係網路——例如辨識海上補給艦與護航編隊的動態伴隨關係、異常集結熱區或兩棲登陸預備隊形。</li>
+<li><strong>Level 3（影響評估，Impact Assessment）</strong>：結合我方部署圖層、地形與關鍵基礎設施（水電通訊樞紐）位置，量化當前敵情態勢對防禦網造成的威脅強度與可能演變分支，作為下一章作戰模擬（COA）與人類決策的輸入依據。</li>
+<li><strong>Level 4（程序精進與排程回饋，Process Refinement）</strong>：實作類似 Palantir <strong>MetaConstellation</strong> 的開源封閉迴路調度理念。系統持續監控所有高威脅目標的共變異數橢圓面積（代表位置不確定性）與 Dempster-Shafer 未知度 $m(\Theta)$；一旦發現特定海域目標信心區間過寬或 $K$ 值異常升高，感測器排程引擎會自動計算最近過頂的商業 SAR/光電衛星時間窗口或鄰近高空無人機航線，向任務指揮官提出「高優先補盲偵照請求」。</li>
+</ul>
+<hr />
+<h2 id="s-fd44999c">四、跨機密等級安全域隔離（Cross-Domain Solutions）</h2>
+<p>現代防禦性指管面臨一個極為棘手的資安悖論：一方面，大量具極高戰術價值的資料來自<strong>非機密網域（Low Side）</strong>——包括商業高解析度衛星影像、海巡公開 AIS 廣播、氣象水文局資料與民間 OSINT 社群回報；另一方面，國軍真實的防空飛彈部署位置、雷達頻譜參數、作戰計畫與高階融合圖譜則必須鎖在<strong>機密／極機密網域（High Side）</strong>。若直接以一般防火牆或雙向 API 橋接兩端，一旦非機密端遭滲透或發生程式碼漏洞，最高機密的兵力部署便可能瞬間逆向洩漏；反之，若在非機密端與機密端採完全人工拷貝光碟的方式，則會徹底摧毀 OODA 的即時性。</p>
+<p>為解決此矛盾，台灣自主指管架構必須實作軍規等級的<strong>跨安全域解決方案（Cross-Domain Solutions, CDS）</strong>：</p>
+<ol>
+<li><strong>強制存取控制（MAC）結合 ABAC 與安全標記（Security Markings）</strong>
+   系統底層嚴格遵循經典的 <strong>Bell-LaPadula 保密模型</strong>核心公理：「<strong>不可向上讀取（No Read Up）</strong>」與「<strong>不可向下寫入（No Write Down）」。在物件本體論層級，每一筆實體與屬性欄位皆強制附加不可剝離的 </strong>Security Markings<strong>（包含密等標籤 <code>Unclassified / Confidential / Secret / Top Secret</code> 與隔艙標籤 <code>Compartment</code>）。在執行查詢或 LLM 檢索增強生成（RAG）時，授權引擎先依據 Bell-LaPadula 模型過濾密等，再透過 </strong>ABAC（屬性基礎存取控制）** 比對使用者的任務職責、所在地點與零信任設備鑑別分數，確保高機密情境下的運算結果絕對無法降級寫回低密等資料庫或低階終端。</li>
+<li><strong>硬體級單向資料二極體（Hardware Data Diode）與深層淨化閘道</strong>
+   為了安全地將商業衛星與 OSINT 單向「低往高（Low-to-High）」匯入機密作戰本體論，高低網域之間<strong>物理上禁止存在雙向網路連線</strong>，改採專用的<strong>硬體級單向資料二極體</strong>——在發射端僅保留光學發射器（LED/雷射）、接收端僅保留光電二極體（Photodiode），物理層面完全不存在回傳光纖，從物理定律上保證機密網段位元零外洩（Zero Write-Down）。</li>
+<li><strong>非同步可靠傳輸與內容重組淨化（CDR）</strong>
+   由於物理單向通道無法接收 TCP 的 ACK 確認封包，非機密端發射前必須改採基於 <strong>UDP 搭配前向錯誤更正碼（Forward Error Correction, FEC，如 Reed-Solomon 或 RaptorQ 編碼）</strong> 確保高傳輸完整性。更重要的是，單向傳輸雖防止機密「流出」，卻仍須防範敵方在公開影像或文本中夾帶惡意腳本、反序列化攻擊或圖片隱寫術（Steganography）攻擊「流入」高安全域。因此，二極體兩端必須串接<strong>深層內容解除與重組（Content Disarm and Reconstruction, CDR）及 Schema 嚴格驗證閘道</strong>：所有非機密影像在穿越前強制解碼為純像素矩陣並剔除 EXIF/輔助區段後重新編碼，文本與座標則強制通過嚴格的 Protobuf/JSON Schema 驗證並加簽內部數位簽章後，始得進入機密本體論的 JDL Level 0 管線。</li>
+</ol>
+<pre class="mermaid">flowchart TD
+    subgraph Low[&quot;非機密/公開安全域 (Unclassified Low Side)&quot;]
+        L1[&quot;商業遙測衛星與氣象水文&quot;]
+        L2[&quot;海巡公開 AIS 與 OSINT 情資&quot;]
+        L3[&quot;Schema 驗證與 CDR 淨化閘道&quot;]
+        L4[&quot;FEC 編碼與數位簽章發射端&quot;]
+    end
+
+    subgraph Diode[&quot;物理跨安全域隔離層 (CDS)&quot;]
+        D1[&quot;硬體單向資料二極體 (僅光纖發射至光電接收, 物理阻斷回傳)&quot;]
+    end
+
+    subgraph High[&quot;機密作戰安全域 (Secret / High Side)&quot;]
+        H0[&quot;FEC 解碼與內部驗簽接收閘道&quot;]
+        subgraph JDL[&quot;JDL 多源融合管線 (Level 0-4)&quot;]
+            J0[&quot;Level 0: 訊號校準與多源前處理&quot;]
+            J1[&quot;Level 1: UKF/MHT 航跡關聯 + Dempster-Shafer 抗欺騙量化&quot;]
+            J2[&quot;Level 2-3: 態勢關係圖譜與威脅影響評估&quot;]
+            J4[&quot;Level 4: 感測器補盲重訪排程 (人工審核輸出)&quot;]
+        end
+        H_Sens[&quot;機密本體感測器 (軍用雷達 / 戰術資料鏈)&quot;]
+        H_Ont[&quot;機密作戰本體論 (Bell-LaPadula MAC + ABAC 隔艙控制)&quot;]
+    end
+
+    L1 --&gt; L3
+    L2 --&gt; L3
+    L3 --&gt; L4
+    L4 --&gt;|&quot;低往高單向傳輸&quot;| D1
+    D1 --&gt; H0
+    H0 --&gt; J0
+    H_Sens --&gt; J0
+    J0 --&gt; J1
+    J1 --&gt; J2
+    J2 --&gt; H_Ont
+    J2 --&gt; J4
+    J4 -.-&gt;|&quot;經人工核准後透過獨立安全程序下達請求&quot;| Low
+</pre>
+
+<p><em>圖 10-2：JDL Level 0–4 多源情資融合與跨機密等級單向匯入安全管線。</em></p>
+<hr />
+<h2 id="s-3c29000b">五、工程落地評估：前置條件、成本級距、失敗模式與防呆護欄</h2>
+<p>要將上述建築在論文與開源規範上的台灣自主指管架構落實於三軍部隊，決策者與系統架構師必須誠實面對以下工程限制與防呆需求：</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">評估構面</th>
+<th style="text-align: left;">具體內容與工程門檻</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><strong>關鍵前置條件</strong></td>
+<td style="text-align: left;">1. <strong>硬體信任根與 HLC 校時</strong>：各型 Tier 2/3 節點必須內建 TPM 2.0 或硬體安全模組（HSM）存儲簽章私鑰，並預裝小型原子鐘（CSAC）維持 GPS 拒止下的低漂移時基。<br>2. <strong>資安法規對齊</strong>：符合台灣 2025 年 9 月修正公布之《資通安全管理法》對資通安全長（CISO）、危害國家資通安全產品禁用與軟體物料清單（SBOM）之強制稽核規範，並落實 NIST SP 800-207 零信任架構。</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>務實成本級距</strong></td>
+<td style="text-align: left;">採分階段推進而非一次編列數十億空泛預算：<strong>原型驗證與潔淨室核心（約新台幣 1.5–3 億元）</strong>可完成單一作戰區 Tier 1/2 本體論骨幹、CRDT 同步引擎、JDL 融合驗證與模擬器測試；<strong>跨軍種機動節點與 CDS 硬體二極體全島部署（依節點規模約新台幣 15–30 億元級距）</strong>，相較動輒數百億的單一大型載台採購，軟體定義骨幹屬於典型高槓桿不對稱投資。</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>潛在失敗模式與防呆護欄</strong></td>
+<td style="text-align: left;">1. <strong>時鐘漂移引發 LWW 覆寫失真</strong>：若 GPS 拒止期間節點時鐘被重置為出廠時間，可能覆蓋最新敵情。<strong>防呆護欄</strong>：全面以 HLC 邏輯計數器結合節點權威層級排序，並拒絕時間差超過合理物理邊界的異常封包自動合併。<br>2. <strong>非機密圖片隱寫惡意酬載入侵高網段</strong>：單向二極體無法阻擋低往高方向的邏輯攻擊。<strong>防呆護欄</strong>：強制執行結構化 Protobuf/JSON 白名單解析與影像像素重編碼（CDR），嚴禁未經轉碼的原始 Office/PDF 檔案穿越高安全域。<br>3. <strong>低頻寬鏈路阻塞（Head-of-Line Blocking）</strong>：大型衛星圖資塞死戰術資料鏈。<strong>防呆護欄</strong>：實施嚴格 P0–P3 搶佔式佇列，衛星原圖僅於高頻寬模式或手動明確點選後才排程切片傳送。<br>4. <strong>Dempster-Shafer 高衝突誤融合</strong>：面對複合式欺敵訊號，若套用原始正規化融合規則可能放大錯誤結論。<strong>防呆護欄</strong>：設定衝突係數閾值（如 $K &gt; 0.6$），強制保留互斥證據並於圖台閃爍「感測衝突需人工研判」，嚴禁自動隱藏矛盾。</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="s-59493d71">六、本篇科學驗證與參考依據</h2>
+<ol>
+<li>
+<p><strong>原著案例來源</strong>
+   - Michael Steinberger, <em>The Philosopher in the Valley: Alex Karp, Palantir, and the Rise of the Surveillance State</em> (2025-11-04)，<strong>Chapter Six</strong>（Bob McGrew 領導研發解決戰場斷網與跨伺服器調和之 Nexus Peering）及 <strong>Chapter Nine</strong>（MetaConstellation 商業遙測整合與烏克蘭分散式情資融合）。
+   - J. Hayden Elsen, <em>Inside Palantir</em> (2025-06-22)，<strong>Chapter 5 &amp; Chapter 10</strong>（TS/SCI 隔艙化安全環境、邊緣系統部署與俄烏數位前線）。</p>
+</li>
+<li>
+<p><strong>2025–2026 公開事實與法規來源</strong>
+   - 台灣《資通安全管理法》2025 年 9 月修正公布條文（強化數位發展部資安署監管權限、危害國家資通安全產品管制提升至法律位階、關鍵基礎設施資通安全長設置與零信任架構推動）。
+   - 台灣「全社會防衛韌性」核心基礎設施（通訊、電力、水資源、醫療等）抗第一擊與極端情境通訊中斷備援政策方向。
+   - 美國國防部 TITAN 地面機動節點與 NGC2 邊緣至雲端資料網格架構公開技術演進方向。</p>
+</li>
+<li>
+<p><strong>資訊科學與開源標準依據</strong>
+   - <strong>CRDT 與強最終一致性</strong>：Marc Shapiro, Nuno Preguiça, Carlos Baquero, Marek Zawirski (2011), <em>Conflict-Free Replicated Data Types</em> (SSS 2011, INRIA)；Sandeep Kulkarni et al. (2014), <em>Logical Physical Clocks (HLC)</em>。
+   - <strong>氣隙與供應鏈安全</strong>：CNCF <strong>Zarf</strong>（Declarative Air-Gap Kubernetes Packaging）、<strong>Sigstore / Cosign</strong> 密碼學簽章與 <strong>NTIA / SPDX / CycloneDX SBOM</strong> 規範。
+   - <strong>資料融合與證據理論</strong>：JDL Data Fusion Model (Steinberg, Bowman, &amp; White, 1999; Blasch et al., Level 0–4)；Rudolf E. Kálmán (1960) 卡爾曼濾波與 Donald Reid (1979) 多假設追蹤（MHT）；Glenn Shafer (1976), <em>A Mathematical Theory of Evidence</em>（Dempster-Shafer 證據理論與衝突係數管理）。
+   - <strong>多層安全與跨安全域</strong>：David E. Bell &amp; Leonard J. LaPadula (1973/1976), <em>Secure Computer System: Unified Exposition and Multics Interpretation</em>（Bell-LaPadula 保密模型）；NIST SP 800-207（Zero Trust Architecture）與硬體單向資料二極體／CDR 跨安全域防護原則。</p>
+</li>
+</ol></article>
+</main>
+<footer class="bf">《打造台灣版 Palantir》書稿 · 潔淨室公開資料整理 · 進度只存在這台裝置</footer>
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+<script type="module">
+import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs";
+mermaid.initialize({ startOnLoad: true, theme: "dark", securityLevel: "strict" });
+</script>
+<script src="book.js"></script>
+</body></html>

@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>台灣版 Palantir 三年分階段實施路線圖與檢核（2027–2029）｜台灣版 Palantir 自學地圖</title>
+<link rel="stylesheet" href="book.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+</head><body data-slug="ch15" data-kind="read">
+<header class="bh"><a class="back" href="../index.html#/track/common">← 回到共同篇</a><span class="bt">Ch15</span></header>
+<main class="doc">
+<aside class="toc"><div class="toch">本篇段落</div><ol><li><a href="#s-6a815c1e">一、三軌並行總戰略：為何不該由單一巨型計畫主導？</a></li><li><a href="#s-f3d4bb1f">二、分階段實施里程碑檢核表（2027–2029）</a></li><li><a href="#s-a4780248">三、風險控管與「熔斷退場機制（Kill-Switch &amp; Exit Criteria）」</a></li><li><a href="#s-b0ab636f">四、結語：寫給台灣的數位韌性行動宣言</a></li><li><a href="#s-7a21c5aa">本篇科學驗證與參考依據</a></li></ol><button id="markRead" class="primary">標記讀完 +20 XP</button></aside>
+<article><h1 id="s-352a9431">Ch15：台灣版 Palantir 三年分階段實施路線圖與檢核（2027–2029）</h1>
+<blockquote>
+<p><strong>導讀提要</strong>
+宏大的架構藍圖若沒有精準的時程編排、量化檢核點與退場熔斷機制，最終只會淪為另一份束之高閣的政策簡報。本篇提出橫跨 <strong>2027 至 2029 年</strong>的「台灣版 Palantir 三年實施路線圖」，採取<strong>中小企業先導聯盟、政府跨部會韌性試點、國防 DIO 開放軟體沙盒測試</strong>三軌並行策略，精準對接台灣 2026 年施行之《人工智慧基本法》兩年調適期（至 2028 年）與 PDPC 法制過渡期，並設定明確的量化 KPI、成本級距與「未達標即停損」的退場機制。</p>
+</blockquote>
+<hr />
+<h2 id="s-6a815c1e">一、三軌並行總戰略：為何不該由單一巨型計畫主導？</h2>
+<p>Palantir 在美國之所以能從 2005 年 CIA 兩週一次的草創試點（綽號 "Two Weeks"），演化成橫跨國防、公共衛生與商業製造的決策作業系統，關鍵從來不是「一開始就拿到百億美元國家總包案」，而是透過<strong>小規模高強度實戰、標準化底座複用、跨場域語意沉澱</strong>逐步長大。</p>
+<p>台灣若想以有限的國家財政與工程人才打造自主決策生態，必須摒棄「由單一部會編列數十億元打造包山包海大系統」的傳統思維，改採<strong>三軌並行、底層開源標準互通</strong>的推進策略：</p>
+<ol>
+<li><strong>第一軌：中小企業先導聯盟（公協會與法人帶頭）</strong>
+   台灣擁有超過一百六十萬家中小企業，單一企業無力負擔動輒數百萬元的商業數據平台授權費。由工業技術研究院、資策會等研究法人與各產業公協會（如工具機暨零組件、金屬加工、冷鏈物流、電子代工公會）帶頭，以第 7–9 章與附錄 B 規範的<strong>單機／微型開源堆疊（Docker Compose + PostgreSQL/pgvector + DuckDB/Iceberg + OPA + 地端 TAIDE 模型）</strong>，免費釋出「微本體論開源模板」（如機台預防性維護、訂單排程與碳盤查模板），讓資服廠商擔任台灣本土的「前線部署工程師（FDE）」角色，協助企業在 5 天內跑出實質生產良率或庫存周轉改善。</li>
+<li><strong>第二軌：政府跨部會韌性試點（先非個資、高 ROI 場域）</strong>
+   避開一開始就觸碰高度爭議的自然人敏感資料庫。首波選定<strong>「全社會防衛韌性關鍵基礎設施（CI）連鎖失效模擬」</strong>（幾乎無涉自然人個資，卻直接解決水電通訊斷裂風險）與<strong>「跨機構反洗錢／金融反詐聯防」</strong>（採假名化與 PSI 隱私計算、嚴格禁止自動凍帳），依託數位部 <strong>T-Road</strong> 與 <strong>TW-FedStart</strong> 合規底座驗證聯邦本體論與 OPA 策略；待 PDPC 共通安維辦法與差分隱私沙盒通過驗收後，再於第二年推進複合型天災與智慧公衛場景。</li>
+<li><strong>第三軌：國防 DIO 開放軟體沙盒測試（非涉密智慧後勤與 OSINT 切入）</strong>
+   國防部原「國防創新小組」已於 <strong>2026 年 5 月正式升格更名為「國防創新處（DIO）」</strong>（隸屬整合評估司）；與此同時，2026 年底立法院審查 116 年度國防預算時，亦高度關切規格驗證標準與防範軍方淪為廠商「測試場」的結構問題。因此，國防軌在三年內採取極為務實的雙重原則：<strong>不直接從機敏聯合作戰指管核心硬闖，而是先從「非涉密智慧後勤（零附件耗損預測、車輛維保排程）」與「開放來源情資（OSINT）合成演訓沙盒」切入</strong>，並全面採 Zarf 氣隙封裝驗證斷網同步（DDIL）與防禦性人類實質控制（Meaningful Human Control）護欄。</li>
+</ol>
+<pre class="mermaid">flowchart LR
+    subgraph Track1[&quot;第一軌：中小企業先導聯盟&quot;]
+        T1Y1[&quot;2027：法人釋出 3 大開源微本體論模板&quot;]
+        T1Y2[&quot;2028：50 家以上製造與物流廠實證上線&quot;]
+        T1Y3[&quot;2029：跨廠供應鏈聯邦協作生態成型&quot;]
+    end
+
+    subgraph Track2[&quot;第二軌：政府跨部會韌性試點&quot;]
+        T2Y1[&quot;2027：TW-FedStart 與 CI 拓樸沙盒建置&quot;]
+        T2Y2[&quot;2028：CI 與反詐實戰驗證，導入災害與公衛&quot;]
+        T2Y3[&quot;2029：跨院際外部稽核儀表板常態化自治&quot;]
+    end
+
+    subgraph Track3[&quot;第三軌：國防 DIO 開放軟體沙盒&quot;]
+        T3Y1[&quot;2027：非涉密後勤本體論與氣隙測試床&quot;]
+        T3Y2[&quot;2028：OSINT 合成演訓與 DDIL 同步驗收&quot;]
+        T3Y3[&quot;2029：模組化商業現貨納入常規採購標準&quot;]
+    end
+
+    Core[&quot;核心開源契約標準 (W3C OWL 2 / JSON Schema / OPA / OSDK)&quot;]
+    Core --- T1Y1
+    Core --- T2Y1
+    Core --- T3Y1
+    T1Y1 --&gt; T1Y2 --&gt; T1Y3
+    T2Y1 --&gt; T2Y2 --&gt; T2Y3
+    T3Y1 --&gt; T3Y2 --&gt; T3Y3
+</pre>
+
+<hr />
+<h2 id="s-f3d4bb1f">二、分階段實施里程碑檢核表（2027–2029）</h2>
+<h3 id="s-8525cc2f">Phase 1：基礎建設與法規對齊（Year 1，2027 年）</h3>
+<p><strong>核心目標</strong>：完成開源契約標準、TW-FedStart 可信容器底座與法規對接，避免「技術跑在法制前面」或「各單位重複造輪子」。</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">軌道</th>
+<th style="text-align: left;">關鍵任務與交付物</th>
+<th style="text-align: left;">量化檢核指標（KPI）</th>
+<th style="text-align: left;">前置條件與參考成本級距</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><strong>共同底座</strong></td>
+<td style="text-align: left;">發布《台灣開放本體論介面標準 v1.0》（JSON Schema + OWL 2 + OSDK TypeScript/Python 產生器）與 OPA 通用合規策略包</td>
+<td style="text-align: left;">開源儲存庫通過外部資安與 g0v 社群同儕審查；完成 3 套可一鍵啟動之參考環境</td>
+<td style="text-align: left;">由數位部與法人共同維護開源規範（核心標準研發約新台幣 2,000–4,000 萬元級）</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>中小企業軌</strong></td>
+<td style="text-align: left;">法人開發「精密機械維保」、「電子零件庫存」與「碳盤查溯源」3 套微本體論模板，培訓首批本土 FDE 團隊</td>
+<td style="text-align: left;">培訓至少 100 名跨領域 FDE 工程師；完成 10 家標竿中小企業 5 天沙盒原型驗證</td>
+<td style="text-align: left;">單家中小企業軟硬體初期導入成本壓低至新台幣 15–50 萬元內（含地端 GPU 工作站）</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>政府軌</strong></td>
+<td style="text-align: left;">建置 TW-FedStart 底座（含 SBOM 自動化掃描與零信任 mTLS 網格）；對接《人工智慧基本法》風險分類與 PDPC 預告安維辦法</td>
+<td style="text-align: left;">通過數位部資安署最高等級容器認證；10 家以上本土資服新創取得底座繼承部署資格</td>
+<td style="text-align: left;">依附國網中心既有國家算力節點擴充（底座建設約新台幣 8,000 萬–1.5 億元級）</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>國防 DIO 軌</strong></td>
+<td style="text-align: left;">確立《國防軟體商業現貨沙盒評測規範》（借鑑美軍 FASA 精神）；建置非涉密智慧後勤與 OSINT 合成資料測試床</td>
+<td style="text-align: left;">完成第 1 屆「5 天實戰資料驗證賽」，至少 3 支本土軟體團隊通過 Zarf 氣隙部署驗收</td>
+<td style="text-align: left;">不涉及機敏網路實體介接，零外洩風險（測試床建置約新台幣 3,000–6,000 萬元級）</td>
+</tr>
+</tbody>
+</table>
+<h3 id="s-5419ab1b">Phase 2：跨領域聯邦與實戰驗證（Year 2，2028 年）</h3>
+<p><strong>核心目標</strong>：精準銜接《人工智慧基本法》兩年調適期屆滿（2028 年 1 月各部會須完成產業與機關規範調適），在真實壓力測試與年度演習中驗證跨系統聯邦效能。</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">軌道</th>
+<th style="text-align: left;">關鍵任務與交付物</th>
+<th style="text-align: left;">量化檢核指標（KPI）</th>
+<th style="text-align: left;">驗收重點與防呆護欄</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><strong>中小企業軌</strong></td>
+<td style="text-align: left;">導入地端 TAIDE 繁體中文模型協助產線異常報表抽取與自然語言查詢；展開「中心廠帶衛星廠」供應鏈聯邦試點</td>
+<td style="text-align: left;">累計 50 家以上中小企業穩定上線運行逾 6 個月；參與企業平均停機時間或呆滯庫存下降 ≥ 15%</td>
+<td style="text-align: left;">強制採 Apache Iceberg 開放格式儲存資料，確保企業隨時可離線轉移</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>政府軌</strong></td>
+<td style="text-align: left;">「CI 連鎖失效模擬」結合漢光或全社會防衛韌性實兵／兵推演習；「金融反詐聯防」啟動 5 家銀行＋電信＋165 跨機構 PSI 沙盒實測；智慧公衛差分隱私沙盒完成 PDPC 獨立預審</td>
+<td style="text-align: left;">CI 演習中跨水電通訊推演回應時間由「數小時人工彙整」壓縮至 <strong>5 分鐘內</strong>；反詐模型在不自動凍帳前提下，將洗錢專員人頭戶人工研判精準度提升 ≥ 30%、誤報複查工時降低 ≥ 25%</td>
+<td style="text-align: left;">全數高風險模組完成公開登記與首份演算法影響評估（AIA）報告</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>國防 DIO 軌</strong></td>
+<td style="text-align: left;">於非涉密聯勤／軍備維修單位試辦料件耗損預測本體論；於三軍指參教學環境測試 OSINT 情資融合與 DDIL 斷網 CRDT 同步</td>
+<td style="text-align: left;">後勤關鍵高消耗零附件缺料預警準確率提升 ≥ 20%；在模擬 72 小時斷網後重新連線，100% 無衝突同步邊緣紀錄</td>
+<td style="text-align: left;">嚴格執行軍民分網與人工最終簽核，驗證規格明確可量化，杜絕測試場弊病</td>
+</tr>
+</tbody>
+</table>
+<h3 id="s-1e1f3249">Phase 3：生態系規模化與持續自治（Year 3，2029 年）</h3>
+<p><strong>核心目標</strong>：將試點轉化為常態化採購機制與產業自我造血生態，使台灣同時具備數位治理韌性與資服軟體輸出能力。</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">軌道</th>
+<th style="text-align: left;">關鍵任務與交付物</th>
+<th style="text-align: left;">量化檢核指標（KPI）</th>
+<th style="text-align: left;">長期永續指標</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><strong>中小企業軌</strong></td>
+<td style="text-align: left;">公協會營運「台灣工業微本體論市集（Open Ontology Registry）」，實現同業間去敏知識圖譜模型交流</td>
+<td style="text-align: left;">累計 200 家以上企業上線，形成由本土資服商維運、不依賴政府補助的商業訂閱生態</td>
+<td style="text-align: left;">培植 5 家以上具備 OSDK 與產業本體論交付能力之千萬至億元級本土軟體團隊</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>政府軌</strong></td>
+<td style="text-align: left;">跨院際「獨立外部稽核儀表板」全面上線；《政府採購法》創新沙盒驗證納入跨部會資訊標案常態指引；智慧公衛區域急診與傳染病調度全面啟用</td>
+<td style="text-align: left;">納入超過 10 項跨部會核心治理場景；PDPC 與監察院可即時查驗 100% 跨機關資料血緣日誌；公部門資訊標案廢棄或閒置率下降 ≥ 50%</td>
+<td style="text-align: left;">徹底消除跨部會人工紙本／傳真對帳與「一次驗收即變蚊子館」現象</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>國防 DIO 軌</strong></td>
+<td style="text-align: left;">通過非涉密驗證之商業現貨軟體模組，依「價值里程碑」轉入正規軍事採購與後勤補給作業程序（SOP）</td>
+<td style="text-align: left;">至少 2 套國產商業現貨決策模組正式列裝為後勤或訓練紀錄計畫（Program of Record 概念）</td>
+<td style="text-align: left;">確保戰時備援與供應鏈 100% 無危害國家資通安全產品及外國斷供風險</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="s-a4780248">三、風險控管與「熔斷退場機制（Kill-Switch &amp; Exit Criteria）」</h2>
+<p>任何大型數位轉型計畫之所以失敗，往往不是因為技術不可行，而是因為官僚體系缺乏「承認失敗並即時停損」的制度機制，導致預算不斷投進無底洞。為防止台灣版 Palantir 計畫異化為另一場資源浪費，三年路線圖在每一個階段轉換閘門均設定強制性的<strong>風險與退場紅線</strong>：</p>
+<pre class="mermaid">stateDiagram-v2
+    [*] --&gt; Phase1_Sandbox : &quot;啟動 5 天實證與架構設計&quot;
+    Phase1_Sandbox --&gt; Phase2_Pilot : &quot;通過資料管線實測與 OPA 合規檢查&quot;
+    Phase1_Sandbox --&gt; Terminated : &quot;若無法於 90 天內接通真實臟資料則中止&quot;
+    Phase2_Pilot --&gt; Phase3_Scale : &quot;一線人員週活躍度 &gt;= 70% 且 AIA 合格&quot;
+    Phase2_Pilot --&gt; Refactor_Or_Exit : &quot;一線人員仍回頭用 Excel 或誤報率過高&quot;
+    Refactor_Or_Exit --&gt; Phase2_Pilot : &quot;30 天內重構本體論行動介面通過覆測&quot;
+    Refactor_Or_Exit --&gt; Terminated : &quot;覆測未過即啟動資料移轉與解約停損&quot;
+    Phase3_Scale --&gt; Continuous_Audit : &quot;常態化外部稽核與價值里程碑維運&quot;
+    Continuous_Audit --&gt; Terminated : &quot;發生重大未通報違規或偏誤未修正即熔斷&quot;
+</pre>
+
+<h3 id="s-85c30491">四大具體熔斷退場條件</h3>
+<ol>
+<li><strong>前線拒絕使用條款（Adoption Kill-Switch）</strong>：
+   如同當年 CIA 分析師曾抱怨部分早期系統太過繁瑣而拒絕使用，或國軍基層對難用軟體棄而不用——任何試點系統上線 6 個月後，若第一線公務員、醫師、銀行法遵人員或廠務主管的<strong>週活躍使用率（WAU）低於 60%</strong>，或仍需大量仰賴人工匯出 Excel 雙軌作業，系統應立即凍結下一期擴建預算，強制進入 30 天介面重構或直接終止合約。</li>
+<li><strong>隱私與演算法偏誤熔斷（Privacy &amp; Bias Circuit Breaker）</strong>：
+   一旦跨院際稽核系統偵測到未經 OPA 授權的越權查詢、去識別化重識別風險突破閾值，或 AIA 審計發現高風險模型對特定公民群體存在顯著統計歧視且廠商未於 14 天內完成修正，PDPC 與機關資安長有權透過管理平面一鍵切斷該模組之 T-Road 連線與 Action 寫回權限。</li>
+<li><strong>零沉沒成本資料退場條款（Zero Lock-in Exit）</strong>：
+   全數政府與企業專案在簽約第一天即強制採用 <strong>Apache Iceberg 開放資料表格式</strong>與 <strong>JSON Schema / OWL 2 本體論契約</strong>；若因廠商績效不彰啟動解約，機關可在 <strong>7 個工作天內</strong>完整匯出所有乾淨資料表、語意定義與歷史稽核事件日誌，無縫切換至其他合格團隊接手。</li>
+<li><strong>防範無止境 PoC 陷阱（Anti-Perpetual-PoC Rule）</strong>：
+   任何單一先導沙盒測試最長不得超過 90 天；超過 90 天仍無法產出明確量化業務改善指標（如搶修排序時間縮短、良率提升或人工複查時間減少）的題目，一律果斷結案下架，將資源轉投下一個高價值場景。</li>
+</ol>
+<hr />
+<h2 id="s-b0ab636f">四、結語：寫給台灣的數位韌性行動宣言</h2>
+<p>從 2001 年 PayPal 防堵跨國詐欺網路的那套 IGOR 圖譜開始，到二十多年後改寫現代企業營運與戰場指管的本體論作業系統，Palantir 帶給世界最深層的啟示，從來不是去複製一家市值千億美元的美國科技巨頭，也不是把某個封閉商業軟體買回來膜拜。</p>
+<p>它真正告訴我們的是：<strong>在一個高度不確定、危機隨時複合爆發的時代，一個組織——無論是年營收一億元的台中精密機械廠，還是守護兩千三百萬人生存韌性的台灣政府——決定它能否存活下來的關鍵，在於能否將散落各處的死資料，轉化為「看得清真實因果、守得住法治底線、且能透過人類智慧立刻採取正確行動」的活本體論。</strong></p>
+<p>台灣擁有全球頂尖的半導體製造力、高素質的軟體與資安人才、活絡的公民科技社群，以及在 2025–2026 年陸續到位的《人工智慧基本法》、新《資通安全管理法》、PDPC 個資獨立監督機制與國家主權算力基礎設施。我們不需要去當美國矽谷的附庸，更不需要模仿極權國家的集中式監控巨獸。只要堅持「<strong>開源標準為骨、繁體主權 AI 為輔、聯邦隱私為盾、人類決策為主</strong>」，台灣完全有能力走出一條既強韌又民主、專屬於這座島嶼的「台灣版 Palantir」之路。</p>
+<hr />
+<h2 id="s-7a21c5aa">本篇科學驗證與參考依據</h2>
+<ol>
+<li><strong>原著案例來源</strong>：
+   - Michael Steinberger, <em>The Philosopher in the Valley</em> (2025-11-04)：Ch03（2005 年 "Two Weeks" 雙週迭代與 FDE 前線部署方法論、部分 CIA 分析師因系統繁瑣拒用而驅動介面改進之反思）；Ch06（Nexus Peering 斷網同步與 FASA 商業現貨驗證精神）；Ch11（AIP Bootcamp 快速實證）。
+   - J. Hayden Elsen, <em>Inside Palantir</em> (2025-06-22)：企業級導入週期與邊緣交付模式參考（本書涉及 2023 年之早期財務基準不納入本路線圖預算推估）。</li>
+<li><strong>2025–2026 公開事實與台灣法規來源</strong>：
+   - 國防部「國防創新處（DIO）」於 <strong>2026 年 5 月</strong>由國防創新小組正式升格更名（隸屬整合評估司）；2026 年底立法院審查 116 年度國防預算時對規格驗證標準與防範軍方淪為測試場之監督意見。
+   - 2026 年 1 月 16 日施行之《人工智慧基本法》明定各目的事業主管機關 <strong>2 年調適期（至 2028 年）</strong>。
+   - 2025 年 9 月修正公布之《資通安全管理法》、2025 年底《個人資料保護法》修正案與 <strong>PDPC</strong> 規劃之 6 年過渡期。
+   - 數位部 <strong>T-Road</strong>、<strong>MyData</strong>、零信任架構（ZTA）與國科會 <strong>TAIDE</strong> 繁體中文主權模型。</li>
+<li><strong>資訊科學與開源標準依據</strong>：
+   - <strong>Apache Iceberg / Parquet</strong>：確保資料湖倉開放格式與零廠商鎖定（Zero Lock-in）遷移保證。
+   - <strong>Zarf (Defense Unicorns)</strong>：OCI 聲明式氣隙軟體打包與驗證標準。
+   - <strong>CRDT (Conflict-free Replicated Data Types)</strong>：斷網降級（DDIL）環境下多節點離線操作之強最終一致性數學保證。
+   - <strong>Software Bill of Materials (SBOM)</strong>：CycloneDX / SPDX 供應鏈安全檢核標準。</li>
+</ol></article>
+</main>
+<footer class="bf">《打造台灣版 Palantir》書稿 · 潔淨室公開資料整理 · 進度只存在這台裝置</footer>
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+<script type="module">
+import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs";
+mermaid.initialize({ startOnLoad: true, theme: "dark", securityLevel: "strict" });
+</script>
+<script src="book.js"></script>
+</body></html>

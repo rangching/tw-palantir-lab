@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>前言與研究方法論：從矽盾走向軟體決策主權｜台灣版 Palantir 自學地圖</title>
+<link rel="stylesheet" href="book.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+</head><body data-slug="pre" data-kind="read">
+<header class="bh"><a class="back" href="../index.html#/track/common">← 回到共同篇</a><span class="bt">前言</span></header>
+<main class="doc">
+<aside class="toc"><div class="toch">本篇段落</div><ol><li><a href="#s-48d467ff">一、作者序：為何台灣現在需要「台灣版 Palantir」？</a></li><li><a href="#s-ca21f8b1">二、原始資料稽核報告：去重、交叉驗證與虛構文本排除</a></li><li><a href="#s-a768c6f3">三、2025–2026 實況校準基準：修正舊版書籍的時間落差</a></li><li><a href="#s-8e310f60">四、全書技術分篇架構導覽與研究方法論</a></li><li><a href="#s-8941e20c">五、Clean-Room 潔淨室研發與雙重倫理聲明</a></li><li><a href="#s-7a21c5aa">本篇科學驗證與參考依據</a></li></ol><button id="markRead" class="primary">標記讀完 +20 XP</button></aside>
+<article><h1 id="s-12f0010c">前言與研究方法論：從矽盾走向軟體決策主權</h1>
+<blockquote>
+<p><strong>導讀提要</strong>
+本前言闡述台灣在 2025 至 2026 年間為何亟需建構兼具「主權控制、本體論語意互通、可稽核寫回」的「台灣版 Palantir」決策基礎設施；完整揭露本書對工作區內四份原始書目檔案的稽核、去重與虛構小說排除紀錄；建立以 2025 至 2026 年最新公開財報與台灣法制為基準的實況校準座標；並聲明全書遵循 Clean-Room（潔淨室）研發與國際人道法軍事倫理紅線。</p>
+</blockquote>
+<hr />
+<h2 id="s-48d467ff">一、作者序：為何台灣現在需要「台灣版 Palantir」？</h2>
+<p>過去二十年，台灣憑藉世界級的半導體製造與電子硬體供應鏈，為全球數位文明築起了一道難以取代的「矽盾」。然而，當戰略競爭、跨國供應鏈重組與極端氣候災害在 2020 年代後半葉同步加劇時，台灣的結構性脆弱點也隨之浮現：<strong>我們擁有頂尖的硬體製造與算力代工能力，卻在跨組織、跨部會與跨軍民體系的「複雜決策軟體作業系統」上長期處於碎裂狀態。</strong></p>
+<p>這並非單純的「資訊化不足」問題，而是更深層的「決策斷層（Decision Gap）」。無論是掌握台灣九成以上出口產值卻面臨接班與數位轉型焦慮的中小企業、必須在斷網、降級、間歇與低頻寬（DDIL）極端戰場環境下整合多源情資與後勤補保的國軍聯合作戰單位，抑或是在平時推動跨部會資料治理、戰時支撐「全社會防衛韌性」（涵蓋水、電、通訊、交通、金融、醫療六大關鍵領域）的政府部門，普遍都陷入了同一種困境——<strong>資料大量堆積在各自為政的資料庫、Excel 試算表與傳統 ERP 系統中，卻無法在關鍵時刻轉化為可驗證、可模擬、可問責且能安全寫回操作現場的集體行動。</strong></p>
+<p>在這樣的歷史座標上，美國軟體公司 Palantir Technologies 的技術演進提供了一個極具啟發性的工程參照。從 2003 年草創時期針對反恐情報整合而生的 Gotham，到協助空中巴士（Airbus）整合四國八廠五百萬個零組件的 Foundry、實現跨雲與氣隙隔離（Air-gapped）自動化交付的 Apollo，再到 2023 年後結合大型語言模型（LLM）與動態本體論（Dynamic Ontology）引爆企業轉型的 AIP（Artificial Intelligence Platform），Palantir 證明了一件事：<strong>真正決定機構韌性的，不是誰擁有最多靜態報表，也不是誰套用了最新潮的聊天機器人，而是誰能把混亂的原始資料轉譯為組織共通的語意模型，並讓人類決策者與 AI 代理（Agent）在嚴格的權限與稽核護欄內「看著同一張即時作戰圖」下達決策。</strong></p>
+<p>2025 年底至 2026 年間，台灣自身的法制與戰略環境也迎來了決定性的制度拐點：</p>
+<ol>
+<li><strong>《人工智慧基本法》正式施行</strong>：立法院於 2025 年 12 月 23 日三讀通過、總統於 2026 年 1 月 14 日公布並於 1 月 16 日正式施行，由國科會擔任主管機關，確立永續發展與福祉、人類自主、隱私保護與資料治理、資安與安全、透明與可解釋、公平與不歧視、問責等七大基本原則，並採取「數位發展部橫向風險分類框架＋各目的事業主管機關兩年調適期（至 2028 年）」的雙軌治理架構。這代表任何在台灣落地的企業與政府 AI 決策系統，都必須從底層架構原生具備人類監督與可解釋性。</li>
+<li><strong>《資通安全管理法》大修與零信任（Zero Trust）全面落地</strong>：2025 年 9 月總統公布修正案，明定數位發展部（資安署）為主管機關，將危害國家資通安全產品管制提升至法律位階，強制關鍵基礎設施提供者等特定非公務機關設置資通安全長（CISO）與專職人力，並將未通報重大資安事件的最高罰鍰大幅提高至新台幣 1,000 萬元；同時金管會與數位部在 2025 至 2026 年加速推動零信任三大核心（身分鑑別、設備鑑別、信任推斷）與軟體物料清單（SBOM）規範。</li>
+<li><strong>《個人資料保護法》與個人資料保護委員會（PDPC）體制成型</strong>：為回應憲法法庭 111 年憲判字第 13 號判決，2025 年底三讀通過《個資法》部分條文修正案，推動獨立專責機關「個人資料保護委員會」（規劃六年過渡期逐步收歸監管權限），並於 2026 年密集強化共通版安全維護辦法與個資外洩事故四大強制處置義務（通知當事人、通報主管機關、採取應變、留存紀錄）。</li>
+<li><strong>主權 AI 與國防創新體制升級</strong>：國科會與國研院國網中心持續迭代繁體中文主權模型 <strong>TAIDE</strong>（包含基於 Llama 與 Gemma 等衍生架構之在地化訓練版本）並串聯國家超級電腦算力；國防部「國防創新小組」亦於 2026 年 5 月正式升格更名為「<strong>國防創新處（DIO）</strong>」（隸屬整合評估司），聚焦無人載具、AI 決策輔助與智慧後勤，同時立法院在 2026 年底審查 116 年度國防預算時，高度關注規格驗證標準與防範國軍淪為廠商「測試場」的治理問題。</li>
+</ol>
+<p>然而，台灣並不能、也不該直接照搬一套昂貴且受限於外國原廠黑箱的商業軟體。「打造台灣版 Palantir」的真正涵義，不是複製 Palantir 的商業品牌，更不是逆向工程其專有程式碼，而是<strong>以開放標準、開源基礎設施與台灣在地法制合規框架為骨架，以 Clean-Room（潔淨室）工程方法論重現「資料整合 → 動態本體論 → 策略驅動安全治理 → 受控 AI 推演與寫回 → 跨環境持續交付」的核心架構能力</strong>，讓台灣的製造業聚落、防衛體系與數位政府真正掌握「軟體決策主權」。</p>
+<hr />
+<h2 id="s-ca21f8b1">二、原始資料稽核報告：去重、交叉驗證與虛構文本排除</h2>
+<p>一本嚴謹的技術專書，必須先對自身所依據的一手與二手文獻進行透明的來源稽核（Source Auditing）。本書撰寫前，研究團隊對工作區內既有之四份 <code>.epub</code> 電子書檔案進行了完整的解壓、文本比對與出版資訊查核，結果發現其中存在<strong>重複雙語版</strong>與<strong>同名虛構小說</strong>兩項高度風險。若未經嚴格篩選便直接引用，將導致嚴重的學術污染與事實錯亂。</p>
+<p>以下完整揭露四份檔案的稽核結論與處置方式：</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">工作區檔案識別</th>
+<th style="text-align: left;">作者與出版資訊</th>
+<th style="text-align: left;">文本規模與性質</th>
+<th style="text-align: left;">稽核處置結論</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><code>The Philosopher in the Valley: Alex Karp, Palantir, and the Rise of the Surveillance State</code></td>
+<td style="text-align: left;">Michael Steinberger 著（Avid Reader Press / Simon &amp; Schuster，2025 年 11 月 4 日出版）</td>
+<td style="text-align: left;">全書約 86,652 字，含 Prologue、11 章與 Epilogue</td>
+<td style="text-align: left;"><strong>列為核心一手事實來源</strong>。作者與 Alex Karp 同為 Haverford College 校友，歷經數年深度訪談 Karp、Peter Thiel、Gilman Louie 及多位前／現任工程師與情報分析師，事件時間軸、訴訟紀錄與人物引述最為翔實。</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>Inside Palantir: How a Secretive Tech Titan is Shaping the Future of AI, Warfare, and Global Data</code>（英文原版）</td>
+<td style="text-align: left;">J. Hayden Elsen 著（2025 年 6 月 22 日出版）</td>
+<td style="text-align: left;">英文原版 12 章，約 14,500 字</td>
+<td style="text-align: left;"><strong>列為核心參考來源（須進行實況校準）</strong>。結構清晰涵蓋產品線與財務概論，但多數財務數據基準仍停留在 2023 年，部分產品描述亦反映較早期架構視角，本書引用時一律標註基準年份並以 2025–2026 公開財報校準。</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>Inside Palantir ... (1).epub</code></td>
+<td style="text-align: left;">J. Hayden Elsen 著（同名之雙語版本）</td>
+<td style="text-align: left;">第 2 本書之中英雙語（簡體中文）對照版</td>
+<td style="text-align: left;"><strong>去重排除</strong>。經逐章比對確認非獨立著作，且簡體譯文夾雜大量中國大陸資訊用語（如「數據庫」、「魯棒性」、「顆粒度」等）。本書僅於必要時回溯英文原版核對，<strong>嚴禁直接採用其簡體翻譯詞彙</strong>。</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>Project Palantir</code></td>
+<td style="text-align: left;">Filip Forsberg 著（2026 年 5 月 21 日）</td>
+<td style="text-align: left;">約 78,177 字之長篇敘事文本</td>
+<td style="text-align: left;"><strong>虛構小說，全面排除</strong>。該書版權頁明確宣告 <em>"The characters and events depicted in this book are fictional"</em>，實為以瑞典斯康納（Skane）莊園為背景的跨國保全與諜報驚悚小說（登場角色包含 Freya Ståhl、Hugo、Madeleine、Malaconda Villareal 等）。</td>
+</tr>
+</tbody>
+</table>
+<p>針對 Filip Forsberg 所著《Project Palantir》的排除原則，本書立下不可妥協的學術與工程紅線：<strong>嚴禁將該小說中的任何人物、組織、設施、情節或虛構技術設定納入本書任何歷史敘事、系統架構或台灣案例推演中</strong>；該書名稱僅出現於本前言與〈附錄 A：來源稽核與參考文獻〉，作為資料治理「來源真偽稽核」的標準示範。</p>
+<p>在事實交叉比對上，當兩本紀實來源存在細節出入時，本書優先採信具備具名訪談與司法文件佐證的《The Philosopher in the Valley》。例如：早期 In-Q-Tel 的投資金額，《Philosopher》Ch03明確記錄為 125 萬美元（並帶動 Peter Thiel 再投入 284 萬美元），且指出不設董事席位；而《Inside Palantir》則概稱為 200 萬美元種子注資。又如商業化轉折上，《Inside Palantir》將 2013 年摩根士丹利（Morgan Stanley）導入歸入早期 Foundry，但《Philosopher》Ch05依據前線工程團隊訪談還原：Palantir 係先經歷金融專用平台 Metropolis 的挫敗，遲至 2010 年代中後期才由 Mark Elliot 等工程師在約八週內打造出通用型的 Foundry，並迅速於 BP 與空中巴士（Airbus）擴散。此類時間軸與產品演進的精細核對，確保本書不致因二手綜述的簡化而誤導架構判斷。</p>
+<hr />
+<h2 id="s-a768c6f3">三、2025–2026 實況校準基準：修正舊版書籍的時間落差</h2>
+<p>寫作技術專書最常見的陷阱，是以「出版日」誤判「資料基準日」。雖然《Inside Palantir》與《The Philosopher in the Valley》皆出版於 2025 年，但書籍寫作與出版週期使兩書在最後一段的市場數據與產品定位上呈現顯著的「時滯效應（Time Lag）」。</p>
+<p>特別是《Inside Palantir》Ch08與Ch12，其財務結構基準仍明顯停留在 <strong>2023 年財報水準</strong>：該書記錄 Palantir 2023 年營收為 22.3 億美元（書中多簡稱 22 億美元，年增 17%，其中政府佔 55%、商業佔 45%），轉虧為盈淨利約 2.1 億美元；並引述當時市場預估稱其至 2028 年的年複合成長率（CAGR）為 18%–22%，預估 <strong>2027 年年度經常性收入（ARR）將達 40 億美元</strong>。此外，該書亦以早期視角將 AIP 描述為以監督式與圖譜式機器學習為主的資料科學管線平台，並將即時決策引擎稱為早期孵化專案 Helix。</p>
+<p>然而，若把鏡頭拉到 <strong>2025 至 2026 年的實際公開財報與工程演進</strong>，Palantir 所經歷的並非線性成長，而是由 AIP 與企業級本體論驅動的非線性爆發：</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">評估維度</th>
+<th style="text-align: left;">舊版書籍基準（《Inside Palantir》2023 視角）</th>
+<th style="text-align: left;">2025–2026 實際公開財報與技術實況</th>
+<th style="text-align: left;">落差本質與對台灣的啟示</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><strong>營收規模與成長動能</strong></td>
+<td style="text-align: left;">FY2023 營收 <strong>22.3 億美元</strong>（年增 17%）；預估 2023–2028 年 CAGR 18%–22%</td>
+<td style="text-align: left;"><strong>FY2025 實際營收 44.75 億美元</strong>（年增約 56%+）；<strong>FY2026 Q3 單季營收達 23.13 億美元</strong>（年增 96%），單季已超越 2023 全年</td>
+<td style="text-align: left;">單靠傳統專案交付無法達成此斜率，驗證「標準化本體論＋快速導入」具備極高軟體邊際槓桿</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>未來指引與 ARR 預測</strong></td>
+<td style="text-align: left;">預測 <strong>2027 年 ARR 達 40 億美元</strong></td>
+<td style="text-align: left;"><strong>2026 全年營收指引上調至 85.30–85.34 億美元</strong>（實際進度較舊預測提早且翻倍以上）</td>
+<td style="text-align: left;">美國商業市場成主引擎：Q4 2025 年增 137%，2026 全年美國商業營收預估突破 <strong>35.59 億美元</strong>（年增 143%+）</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>現金流與獲利體質</strong></td>
+<td style="text-align: left;">2023 年剛達成連續五季 GAAP 獲利，淨利約 2.1 億美元</td>
+<td style="text-align: left;">維持 GAAP 獲利，2026 年調整後自由現金流指引達 <strong>48–50 億美元</strong>，Rule of 40 在 2026 中後期突破 <strong>150%</strong></td>
+<td style="text-align: left;">高價值決策平台一旦跨越導入門檻，具備極強的客戶擴張率與現金產生能力</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>商業化與導入模式</strong></td>
+<td style="text-align: left;">依賴數季至數年的高客製化駐點與安全審查</td>
+<td style="text-align: left;"><strong>AIP Bootcamp</strong>（1–5 天以真實資料建構可用原型）大幅壓縮 PoC 銷售週期</td>
+<td style="text-align: left;">台灣軟體服務業若無法從「接案寫客製化系統」轉型為「可複用本體論資產」，將永遠困在低毛利人力陷阱</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>AI 與國防系統架構</strong></td>
+<td style="text-align: left;">AIP 偏重 ML 模型管線；提及早期即時系統 Helix</td>
+<td style="text-align: left;"><strong>Tri-Platform Interlock</strong>（Foundry + AIP k-LLM / Tools / Scenarios / HITL + Apollo）；美軍 <strong>MSS / MSS NATO</strong> 升格為紀錄計畫並獲北約採購；<strong>TITAN</strong> 機動地面情資站主承包商</td>
+<td style="text-align: left;">生成式 AI 必須受控於本體論與策略引擎，方能進入高風險商業與國防指管核心</td>
+</tr>
+</tbody>
+</table>
+<p>換言之，任何在 2026 年底之後仍以「2023 年營收 22 億美元、2027 年上看 40 億美元」來評估此類平台經濟效應的企業主或政府決策者，都低估了「本體論＋受控代理（Controlled Agent）」一旦突破臨界點後的規模化威力。本書將在後續各章全面採用 2025–2026 年實況座標作為評估基準。</p>
+<hr />
+<h2 id="s-8e310f60">四、全書技術分篇架構導覽與研究方法論</h2>
+<p>為使本書兼具歷史厚度、系統工程深度與台灣在地可執行性，全書設計為「<strong>一套方法論、一個共同核心、三大應用實戰場域、一套建置路線圖</strong>」，總計四篇十餘章與兩份專業附錄：</p>
+<pre class="mermaid">flowchart TD
+    S[&quot;原始資料稽核與去重 (2025-2026 實況校準)&quot;] --&gt; M[&quot;Clean-Room 潔淨室抽象分析&quot;]
+    M --&gt; P1[&quot;第一篇 共同篇：技術系譜、五大平台與本體論科學基礎 (Ch01-Ch03)&quot;]
+    P1 --&gt; P2[&quot;第二篇 中小企業篇：輕量化轉型、AIP 工作流與成本控制&quot;]
+    P1 --&gt; P3[&quot;第三篇 軍隊指揮決策篇：防禦性 C4ISR、DDIL 韌性與人道法護欄&quot;]
+    P1 --&gt; P4[&quot;第四篇 臺灣政府篇：資料不動語意互通、T-Road 與全社會防衛韌性&quot;]
+    P2 --&gt; P5[&quot;第五篇 台灣自主建置路線圖與開源技術選型&quot;]
+    P3 --&gt; P5
+    P4 --&gt; P5
+    P5 --&gt; A[&quot;附錄 A 來源稽核與參考文獻 / 附錄 B Clean-Room 開源對照表&quot;]
+</pre>
+
+<p>各篇核心定位如下：</p>
+<ul>
+<li><strong>第一篇：共同篇（技術基石）</strong></li>
+<li><strong>Ch01《技術系譜與 2026 實況》</strong>：追溯從 PayPal 反詐欺（IGOR 與 Gausebeck-Levchin 測試）、9/11 情報失靈與 DARPA TIA 的教訓，到 In-Q-Tel 與 Langley「Two Weeks」前線工程實戰；解析 Metropolis 挫敗、Foundry 與 Skywise 崛起，以及 2025–2026 年 AIP Bootcamp 引爆的真實財務軌跡。</li>
+<li><strong>Ch02《五大核心平台架構原理》</strong>：解構 Gotham、Foundry、Apollo（含 Rubix 與 FedStart）、AIP（k-LLM、Ontology Tools、Scenarios、AIP Evals、HITL 簽核佇列）與 OSDK / Warp Speed 的 Tri-Platform Interlock 底層設計，並附上端到端資料流與控制流圖解。</li>
+<li><strong>Ch03《本體論科學基礎與實作》</strong>：從 Alex Karp 的哲學與社會理論視角銜接至描述邏輯（$\mathcal{SROIQ(D)}$）、W3C RDF/OWL 2 與屬性圖（Property Graph）的計算複雜度權衡；闡釋 <code>Data + Logic + Actions + Security</code> 四位一體模型與 Event Sourcing / CQRS 時間旅行稽核，並給出台灣產業映射範例。</li>
+<li><strong>第二篇：台灣中小企業篇</strong>：針對資本額與 IT 編制有限、卻掌握精密製造與隱形冠軍關鍵知識的台灣中小企業，提出免於數百萬美元原廠授權費的「輕量級台灣版 Foundry + AIP」架構，聚焦資安合規、接班經驗數位化、與供應鏈即時調度，同時誠實揭露總持有成本（TCO）與導入失敗模式。</li>
+<li><strong>第三篇：軍隊指揮決策篇</strong>：針對台海不對稱作戰與灰帶衝突威脅，探討符合 JDL 資料融合模型、Dempster-Shafer 證據理論與 DDIL 邊緣同步（CRDT）的防禦性指管（C4ISR）與智慧後勤決策輔助架構，對應國防創新處（DIO）驗測需求，並嚴守人類在環與國際人道法規範。</li>
+<li><strong>第四篇：臺灣政府篇</strong>：立足《人工智慧基本法》、《資通安全管理法》、《個資法》與 PDPC 架構，設計基於數位部 T-Road 與 MyData 之「資料不動、語意互通、權限聯邦」跨部會決策底座，支撐水、電、通訊、交通、金融、醫療之全社會防衛韌性演練。</li>
+<li><strong>第五篇與附錄</strong>：提供 90 天至 36 個月的分階段自主建置路線圖、開源對照矩陣（Apache Iceberg、Trino、DuckDB、Neo4j/Kùzu、OPA、Temporal、Keycloak、Kubernetes 等）與完整稽核文獻。</li>
+</ul>
+<hr />
+<h2 id="s-8941e20c">五、Clean-Room 潔淨室研發與雙重倫理聲明</h2>
+<p>在推進「台灣版 Palantir」的技術研發時，台灣產官學界必須深刻記取兩個歷史教訓：其一是 Palantir 早年與英國公司 i2（Analyst's Notebook 開發商）因資料互通與介面爭議爆發的商業訴訟——2010 年 i2 指控 Palantir 涉及營業秘密與不當競爭，最終於 2011 年以傳聞約 1,000 萬美元和解；其二是任何缺乏隱私護欄與人類問責機制的情報／AI 系統，都可能重演 DARPA TIA 因侵犯民權而遭國會腰斬，或地方警務與執法系統因偏誤與不透明而引發社會反彈的覆轍。</p>
+<p>為此，本書全篇技術設計與程式碼推演均嚴格遵守以下兩項倫理與工程準則：</p>
+<ol>
+<li><strong>Clean-Room（潔淨室）智慧財產權原則</strong>：本書所有架構拆解皆基於公開論文、官方技術白皮書、公開財報電話會議紀錄、法院公開裁決與國際標準組織（W3C、ISO、NIST）文件。我們主張以<strong>開放標準與開源軟體組合（Open Standards + Open Source Stack）</strong>在功能等價（Functional Equivalence）與開放互通（Interoperability）的層面上重新設計台灣自主平台，嚴格區分「公開產業工程原理」與「商業專有程式碼」，絕不鼓勵、亦不涉及任何反編譯或侵害商業營業秘密之行為。</li>
+<li><strong>民權保障與軍事輔助決策紅線</strong>：在民用與政府領域，我們將隱私與民權工程（PCL）視為系統出廠的預設架構（如《個資法》與《AI 基本法》要求的最小必要原則、目的限制、不可竄改稽核日誌與偏誤審計）。在軍事與國防領域，本書嚴格恪守防禦性指管（C4ISR）、情資融合、民防與後勤調度之<strong>決策輔助（Decision Support）</strong>定位，明確將美軍《國防部指令 3000.09》（DoD Directive 3000.09）與國際人道法（IHL）之「人類實質控制（Meaningful Human Control）」、「區別原則（Distinction）」與「比例原則（Proportionality）」編碼為不可繞過的系統安全護欄，<strong>絕不撰寫任何全自主殺傷鏈或攻擊性武器操作指南</strong>。</li>
+</ol>
+<hr />
+<h2 id="s-7a21c5aa">本篇科學驗證與參考依據</h2>
+<ol>
+<li><strong>原著案例來源</strong>：
+   - Michael Steinberger, <em>The Philosopher in the Valley: Alex Karp, Palantir, and the Rise of the Surveillance State</em> (Avid Reader Press / Simon &amp; Schuster, 2025/11/04), Prologue, Ch. 3, Ch. 4, Ch. 5, Ch. 11（核對 In-Q-Tel 投資細節、i2 Analyst's Notebook 訴訟始末、Metropolis 停產與 Foundry 誕生脈絡）。
+   - J. Hayden Elsen, <em>Inside Palantir: How a Secretive Tech Titan is Shaping the Future of AI, Warfare, and Global Data</em> (2025/06/22), Ch. 8 &amp; Ch. 12（核對其 2023 年財報基準、2027 年 40 億美元 ARR 舊預測及早期 Helix 描述）。
+   - Filip Forsberg, <em>Project Palantir</em> (2026/05/21) 版權頁與角色設定（確認為虛構小說並依學術倫理全面排除）。</li>
+<li><strong>2025–2026 公開事實與法規來源</strong>：
+   - Palantir Technologies 2025–2026 公開財報與法說會指引（FY2025 營收 44.75 億美元、FY2026 Q3 營收 23.13 億美元、2026 全年營收指引 85.30–85.34 億美元、Rule of 40 突破 150%、MSS NATO 與 TITAN 里程碑）。
+   - 中華民國《人工智慧基本法》（2025/12/23 立法院三讀、2026/01/14 公布、2026/01/16 施行）、《資通安全管理法》修正案（2025/09 公布）、《個人資料保護法》修正與個人資料保護委員會（PDPC）籌備規範、憲法法庭 111 年憲判字第 13 號判決、數位發展部零信任架構與 T-Road / MyData 規範、國防部國防創新處（DIO，2026/05 升格）公開施政資訊、國科會 TAIDE 主權 AI 計畫。</li>
+<li><strong>資訊科學與開源標準依據</strong>：
+   - Clean-Room Software Engineering（潔淨室軟體工程）智慧財產權隔離原則。
+   - NIST SP 800-207（Zero Trust Architecture）、軟體物料清單（SBOM）供應鏈安全標準。
+   - U.S. DoD Directive 3000.09（Autonomy in Weapon Systems）與國際人道法（IHL）人類實質控制原則。</li>
+</ol></article>
+</main>
+<footer class="bf">《打造台灣版 Palantir》書稿 · 潔淨室公開資料整理 · 進度只存在這台裝置</footer>
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+<script type="module">
+import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs";
+mermaid.initialize({ startOnLoad: true, theme: "dark", securityLevel: "strict" });
+</script>
+<script src="book.js"></script>
+</body></html>

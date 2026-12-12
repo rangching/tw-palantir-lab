@@ -1,0 +1,782 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lab 02：中小企業篇——五日微本體論實戰建置手冊｜台灣版 Palantir 自學地圖</title>
+<link rel="stylesheet" href="book.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+</head><body data-slug="lab02" data-kind="lab">
+<header class="bh"><a class="back" href="../index.html#/track/sme">← 回到中小企業篇</a><span class="bt">Lab 02</span></header>
+<main class="doc">
+<aside class="toc"><div class="toch">本篇段落</div><ol><li><a href="#s-e4404fd2">實戰總覽與端到端資料流</a></li><li><a href="#s-a2cf8806">Day 1：基礎底座與老舊 ERP 清洗入庫</a></li><li><a href="#s-f199ae7c">Day 2：五大微本體論物件與多階 BOM 展開</a></li><li><a href="#s-0b695590">Day 3：500 件急單 What-If 模擬與生管寫回</a></li><li><a href="#s-9c1dee47">Day 4：老師傅經驗傳承 GraphRAG 與防幻覺部署</a></li><li><a href="#s-b21d62ea">Day 5：3-2-1 不可變防勒索備份與週期演練</a></li><li><a href="#s-72a22162">本實作手冊科學驗證與安全合規依據</a></li></ol><button id="markRead" class="primary">標記讀完 +20 XP</button></aside>
+<article><h1 id="s-54df7dac">Lab 02：中小企業篇——五日微本體論實戰建置手冊</h1>
+<blockquote>
+<p><strong>手冊定位與適用對象</strong>
+本手冊對應《Ch07》、《Ch08》及《附錄 B 範本 4》，專為台灣中小企業 1–3 人 IT、生管與系統整合（SI）工程師設計。目標是在不更換老舊 ERP、零授權費下，於五天內以 <strong>Python 3.10+ / SQLite</strong> 或 <strong>Docker Compose 微本體論堆疊</strong>，完成「Big5 清洗入庫 → 多階 BOM 展料 → 急單 What-If 模擬與 HITL 寫回 → 老師傅 GraphRAG 防幻覺檢索 → 3-2-1 不可變備份還原」全流程。</p>
+</blockquote>
+<hr />
+<h2 id="s-e4404fd2">實戰總覽與端到端資料流</h2>
+<p>在動手執行前，請先確認整體架構如何將散落廠內的異質檔案收斂為「受控、可算帳、可稽核」的五日交付鏈：</p>
+<pre class="mermaid">flowchart LR
+    D1[&quot;Day 1: Big5/CP950 CSV 清洗轉碼入庫&quot;] --&gt; D2[&quot;Day 2: 五大物件建模與 Recursive CTE 展 BOM&quot;]
+    D2 --&gt; D3[&quot;Day 3: 500 件急單 What-If 沙盒模擬與 HITL 簽核&quot;]
+    D3 --&gt; D4[&quot;Day 4: 老師傅維修 GraphRAG 與 TAIDE 防幻覺檢索&quot;]
+    D4 --&gt; D5[&quot;Day 5: AES-256 加密打包與 3-2-1 Object Lock 演練&quot;]
+    D5 --&gt;|&quot;稽核鏈 VERIFIED&quot;| PROD[&quot;生管確認佇列寫回 ERP 與週期防災就緒&quot;]
+</pre>
+
+<h3 id="s-7f701085">環境前置條件對照</h3>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">部署模式</th>
+<th style="text-align: left;">硬體與軟體需求</th>
+<th style="text-align: left;">適用情境</th>
+<th style="text-align: left;">核心驗證路徑</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><strong>極簡本機驗證模式</strong>（立即可跑）</td>
+<td style="text-align: left;">Python 3.10+（僅使用標準函式庫 <code>sqlite3</code>、<code>json</code>、<code>csv</code>、<code>hashlib</code>）、OpenSSL CLI</td>
+<td style="text-align: left;">筆電或單機測試邏輯、五日工作坊快速驗證與單元驗收</td>
+<td style="text-align: left;"><code>starter-kit/sme_micro_ontology/run_sme_demo.py</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>單機正式微本體論模式</strong></td>
+<td style="text-align: left;">Linux / macOS 工作站（建議 64GB+ RAM、選配 RTX 4090 / 5000 Ada GPU）、Docker Engine &amp; Compose v2</td>
+<td style="text-align: left;">廠內實際對接老舊 ERP 唯讀 View、啟動 PostgreSQL + pgvector、MinIO、OPA 與地端 Ollama/TAIDE</td>
+<td style="text-align: left;">附錄 B 範本 4（<code>docker-compose.yml</code>）</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="s-a2cf8806">Day 1：基礎底座與老舊 ERP 清洗入庫</h2>
+<h3 id="s-5a68bb8c">Step 1.1：檢視與啟動附錄 B <code>docker-compose.yml</code>（或本機極簡 Python/SQLite 驗證環境）</h3>
+<h4 id="s-478f0ac7">操作目標</h4>
+<p>檢視附錄 B 範本 4 <code>docker-compose.yml</code> 六大服務拓撲（PostgreSQL + pgvector、MinIO、DuckDB/Iceberg、OPA、Ollama/TAIDE、OSDK-Lite Gateway），確認連接埠皆綁定 <code>127.0.0.1</code>；若尚未備妥 GPU 主機，則先驗證本機 Python 3.10+ 零相依執行環境。</p>
+<h4 id="s-e62437f9">逐行指令／腳本</h4>
+<ol>
+<li><strong>切換至專案目錄並檢查 Python 與 Starter Kit 基礎環境</strong>：</li>
+</ol>
+<pre><code class="language-bash">cd &quot;/Users/wuruiqing/Documents/47./taiwan-palantir-book&quot;
+python3 --version
+ls -lh starter-kit/sme_micro_ontology/
+</code></pre>
+<ol start="2">
+<li><strong>（正式單機環境）建立工作目錄、設定 <code>.env</code> 並檢視附錄 B Docker Compose 服務狀態</strong>：
+   請先將《附錄 B：開源架構參考設定範本》「範本 4」的 YAML 內容存為 <code>./sme-stack/docker-compose.yml</code>，並建立僅限本機讀取的 <code>.env</code> 憑證檔（切勿將真實密碼納入 Git 版本控管）：</li>
+</ol>
+<pre><code class="language-bash">mkdir -p sme-stack/{contracts,policies,backups}
+cat &lt;&lt;'EOF' &gt; sme-stack/.env
+PG_PASSWORD=ChangeMe_StrongPgPass_2026!
+MINIO_USER=sme_lake_admin
+MINIO_PASSWORD=ChangeMe_StrongMinioPass_2026!
+EOF
+chmod 600 sme-stack/.env
+
+# 驗證 Compose YAML 語法與連接埠綁定（確保皆綁定 127.0.0.1）
+docker compose -f sme-stack/docker-compose.yml config --services
+</code></pre>
+<ol start="3">
+<li><strong>啟動基礎資料與策略引擎服務</strong>（若僅需執行本機 Python 驗證，可跳過此 <code>docker compose up</code> 指令，直接進入 Step 1.2）：</li>
+</ol>
+<pre><code class="language-bash"># 先啟動核心儲存與策略容器（PostgreSQL、MinIO、OPA、Ollama）
+docker compose -f sme-stack/docker-compose.yml up -d \
+  postgres-ontology minio-lakehouse opa-policy-guard local-taide-llm
+docker compose -f sme-stack/docker-compose.yml ps
+</code></pre>
+<blockquote>
+<p><strong>部署提醒</strong>：附錄 B 範本 4 中 <code>ghcr.io/tw-open-ontology/duckdb-iceberg-worker:1.0.0</code> 與 <code>osdk-gateway:1.0.0</code> 屬於依Ch15開放標準封裝之企業自建映像名稱；實地尚未封裝自有映像前，請先啟動上述四個公開官方映像，並以本機 Python 執行 ETL 與 OSDK 邏輯。</p>
+</blockquote>
+<h4 id="s-dec17883">實測預期輸出</h4>
+<pre><code class="language-text">Python 3.11.x (或 3.10 以上版本)
+total 24
+-rw-r--r--  1 user  staff   6.8K  run_sme_demo.py
+-rw-r--r--  1 user  staff   1.8K  sample_erp_data.json
+</code></pre>
+<p>若執行 <code>docker compose ... config --services</code>，應依序列出六項服務名稱：</p>
+<pre><code class="language-text">postgres-ontology
+minio-lakehouse
+duckdb-iceberg-engine
+opa-policy-guard
+local-taide-llm
+ontology-osdk-gateway
+</code></pre>
+<h4 id="s-663b433a">Checkpoint 驗收標準</h4>
+<ul>
+<li>[ ] <code>python3 --version</code> 回報為 <strong>3.10 以上</strong>，且 <code>starter-kit/sme_micro_ontology/run_sme_demo.py</code> 與 <code>sample_erp_data.json</code> 檔案完整存在。</li>
+<li>[ ] 若啟用 Docker 模式：<code>.env</code> 權限已鎖定為 <code>600</code>，<code>postgres-ontology</code> 與 <code>minio-lakehouse</code> 容器狀態為 <code>healthy</code>，且 <code>9000</code>、<code>8181</code>、<code>11434</code> 連接埠皆僅綁定 <code>127.0.0.1</code>。</li>
+</ul>
+<h4 id="s-425d9d60">常見排錯</h4>
+<ul>
+<li><strong>錯誤訊息：<code>required variable PG_PASSWORD is missing a value</code></strong>：表示未建立 <code>.env</code> 或執行 <code>docker compose</code> 時未切換至包含 <code>.env</code> 的工作目錄，請確認路徑或加上 <code>--env-file sme-stack/.env</code>。</li>
+<li><strong>錯誤訊息：<code>port is already allocated (11434 or 9000)</code></strong>：代表本機已安裝原生 Ollama 或其他物件儲存服務佔用連接埠，請先停用系統背景服務或於測試環境調整左側對應連接埠（如 <code>127.0.0.1:11435:11434</code>）。</li>
+</ul>
+<hr />
+<h3 id="s-d4c9403f">Step 1.2：老舊 ERP 匯出 Big5/CP950 CSV 轉碼、千分位清洗與入庫</h3>
+<h4 id="s-478f0ac7_1">操作目標</h4>
+<p>台灣工廠常見老舊地端 ERP（如早期鼎新、正航）匯出 CSV 常含兩大陷阱：<strong>Big5 / CP950 編碼</strong>與<strong>千分位逗號</strong>（如 <code>"2,800"</code>）。本步驟實作自動轉碼、去除千分位逗號與空白、強型別轉型後寫入 UTF-8 JSON、SQLite 與 Parquet 湖倉檔。</p>
+<h4 id="s-e62437f9_1">逐行指令／腳本</h4>
+<p>執行以下一次性模擬與清洗驗證腳本（先產生模擬老舊 ERP 匯出之 CP950 檔案，再清洗產出至暫存目錄驗證，不覆蓋原範本檔）：</p>
+<pre><code class="language-bash">cat &lt;&lt;'EOF' &gt; /tmp/etl_cp950_clean.py
+import csv
+import json
+import sqlite3
+from pathlib import Path
+
+work_dir = Path(&quot;/tmp/sme_day1_etl&quot;)
+work_dir.mkdir(parents=True, exist_ok=True)
+raw_csv = work_dir / &quot;erp_orders_legacy_cp950.csv&quot;
+
+# 1. 模擬老舊台灣 ERP 匯出之 CP950 編碼 CSV（含全形中文客戶名與千分位引號數字）
+legacy_text = (
+    &quot;order_id,customer,product_id,qty,unit_price_twd,due_day,status,machine_id\n&quot;
+    'ORD-2612-001,台中精機協作廠,ASM-VALVE-500,&quot;400&quot;,&quot;2,800&quot;,5,SCHEDULED,CNC-01\n'
+    'ORD-2612-002,德商自動化Tier1,ASM-VALVE-500,&quot;500&quot;,&quot;3,200&quot;,4,RUSH_PENDING,UNASSIGNED\n'
+)
+raw_csv.write_bytes(legacy_text.encode(&quot;cp950&quot;))
+
+# 2. 轉碼 UTF-8、移除千分位逗號並強型別轉型
+cleaned_orders = []
+with raw_csv.open(&quot;r&quot;, encoding=&quot;cp950&quot;, errors=&quot;strict&quot;, newline=&quot;&quot;) as f:
+    for row in csv.DictReader(f):
+        cleaned_orders.append({
+            &quot;order_id&quot;: row[&quot;order_id&quot;].strip(),
+            &quot;customer&quot;: row[&quot;customer&quot;].strip(),
+            &quot;product_id&quot;: row[&quot;product_id&quot;].strip(),
+            &quot;qty&quot;: int(row[&quot;qty&quot;].replace(&quot;,&quot;, &quot;&quot;).strip()),
+            &quot;unit_price_twd&quot;: int(row[&quot;unit_price_twd&quot;].replace(&quot;,&quot;, &quot;&quot;).strip()),
+            &quot;due_day&quot;: int(row[&quot;due_day&quot;].replace(&quot;,&quot;, &quot;&quot;).strip()),
+            &quot;status&quot;: row[&quot;status&quot;].strip(),
+            &quot;machine_id&quot;: row[&quot;machine_id&quot;].strip(),
+        })
+
+# 3. 寫入 UTF-8 JSON 與本地 SQLite 驗證庫
+out_json = work_dir / &quot;cleaned_orders_utf8.json&quot;
+out_json.write_text(json.dumps({&quot;orders&quot;: cleaned_orders}, ensure_ascii=False, indent=2), encoding=&quot;utf-8&quot;)
+
+conn = sqlite3.connect(work_dir / &quot;sme_day1.db&quot;)
+conn.execute(
+    &quot;CREATE TABLE IF NOT EXISTS orders (&quot;
+    &quot;order_id TEXT PRIMARY KEY, customer TEXT, product_id TEXT, &quot;
+    &quot;qty INT, unit_price_twd INT, due_day INT, status TEXT, machine_id TEXT)&quot;
+)
+for o in cleaned_orders:
+    conn.execute(
+        &quot;INSERT OR REPLACE INTO orders VALUES &quot;
+        &quot;(:order_id,:customer,:product_id,:qty,:unit_price_twd,:due_day,:status,:machine_id)&quot;,
+        o,
+    )
+conn.commit()
+print(&quot;轉碼清洗完成，共寫入 SQLite 筆數:&quot;, conn.execute(&quot;SELECT COUNT(*) FROM orders&quot;).fetchone()[0])
+print(&quot;驗證第二筆急單單價型別與數值:&quot;, cleaned_orders[1][&quot;unit_price_twd&quot;], type(cleaned_orders[1][&quot;unit_price_twd&quot;]).__name__)
+EOF
+
+python3 /tmp/etl_cp950_clean.py
+</code></pre>
+<p>若本機或容器已安裝 <code>duckdb</code>，可接著執行一行指令將清洗後的 JSON/SQLite 轉存為欄式壓縮 <strong>Apache Parquet</strong> 檔供湖倉時間旅行查詢使用：</p>
+<pre><code class="language-bash"># 選配：使用 DuckDB 將清洗後之 UTF-8 JSON 匯出為 Parquet 檔案
+duckdb -c &quot;COPY (SELECT unnest(orders, recursive := true) FROM read_json_auto('/tmp/sme_day1_etl/cleaned_orders_utf8.json')) TO '/tmp/sme_day1_etl/orders.parquet' (FORMAT PARQUET, COMPRESSION ZSTD);&quot;
+</code></pre>
+<h4 id="s-dec17883_1">實測預期輸出</h4>
+<pre><code class="language-text">轉碼清洗完成，共寫入 SQLite 筆數: 2
+驗證第二筆急單單價型別與數值: 3200 int
+</code></pre>
+<p>產出的 <code>/tmp/sme_day1_etl/cleaned_orders_utf8.json</code> 內容應與 <code>starter-kit/sme_micro_ontology/sample_erp_data.json</code> 中 <code>orders</code> 陣列結構完全一致，不存在亂碼或字串型別金額。</p>
+<h4 id="s-663b433a_1">Checkpoint 驗收標準</h4>
+<ul>
+<li>[ ] CP950 檔案已正確解碼為 UTF-8，「台中精機協作廠」等中文字元無方塊字或問號亂碼。</li>
+<li>[ ] <code>"2,800"</code> 與 <code>"3,200"</code> 的千分位逗號已移除，且成功轉為整數 <code>int</code> 寫入 SQLite <code>orders</code> 表（總計 2 筆）。</li>
+<li>[ ] 原廠老舊 ERP 資料庫僅透過唯讀匯出或唯讀 View 讀取，未進行任何逆向寫入。</li>
+</ul>
+<h4 id="s-425d9d60_1">常見排錯</h4>
+<ul>
+<li><strong>錯誤訊息：<code>UnicodeDecodeError: 'big5' codec can't decode byte ...</code></strong>：請務必在 Python 中指定 <code>encoding="cp950"</code>（微軟 Code Page 950，相容 Windows 環境下台灣企業常用的 Big5 擴充字集與造字區）而非純 <code>big5</code>；若仍遇到罕見造字損毀字元，可暫時改用 <code>errors="replace"</code> 並記錄異常列供人工核對。</li>
+<li><strong>錯誤訊息：<code>ValueError: invalid literal for int() with base 10: '3,200'</code></strong>：表示清洗邏輯漏掉 <code>.replace(",", "")</code>，或原始 CSV 欄位中夾帶貨幣符號 <code>NT$</code>、全形空白 <code>\u3000</code>，建議先以 <code>.replace(",", "").replace("NT$", "").strip()</code> 正規化。</li>
+</ul>
+<hr />
+<h2 id="s-f199ae7c">Day 2：五大微本體論物件與多階 BOM 展開</h2>
+<h3 id="s-9373a4db">Step 2.1：建立 <code>orders</code>、<code>bom</code>、<code>inventory</code>、<code>machines</code>、<code>maintenance_kb</code> 結構</h3>
+<h4 id="s-478f0ac7_2">操作目標</h4>
+<p>落實「五大核心物件上限紀律」，避免一次接入全廠數十張資料表。我們於 SQLite / PostgreSQL 建立五張核心表，並對齊 <code>OntologyEngine</code> 契約，賦予每個實體明確主鍵、安全等級與授權用途。</p>
+<h4 id="s-e419e476">逐行 SQL 與 Python 契約對照</h4>
+<p>檢視 <code>starter-kit/sme_micro_ontology/run_sme_demo.py</code> 中 <code>init_erp_sqlite()</code> 函式與 <code>sample_erp_data.json</code> 對應的五張核心結構如下，可直接於 SQLite CLI 驗證建表：</p>
+<pre><code class="language-sql">-- 1. 生產訂單 (ProductionOrder)
+CREATE TABLE orders (
+    order_id TEXT PRIMARY KEY,
+    customer TEXT,
+    product_id TEXT,
+    qty INT,
+    unit_price_twd INT,
+    due_day INT,
+    status TEXT,
+    machine_id TEXT
+);
+
+-- 2. 多階物料清單關聯 (BOM Edge: parent_id -&gt; child_id)
+CREATE TABLE bom (
+    parent_id TEXT,
+    child_id TEXT,
+    qty_per_parent INT
+);
+
+-- 3. 原物料庫存與採購前導期 (MaterialInventory)
+CREATE TABLE inventory (
+    item_id TEXT PRIMARY KEY,
+    name TEXT,
+    stock INT,
+    unit_cost_twd INT,
+    lead_time_days INT
+);
+
+-- 4. CNC 機台產能與刀具磨耗 (CNCMachine)
+CREATE TABLE machines (
+    machine_id TEXT PRIMARY KEY,
+    daily_capacity INT,
+    overtime_capacity INT,
+    tool_wear_pct INT,
+    overtime_cost_per_day INT
+);
+
+-- 5. 老師傅歷史維修知識庫 (MaintenanceTicket)
+CREATE TABLE maintenance_kb (
+    ticket_id TEXT PRIMARY KEY,
+    machine_id TEXT,
+    symptom TEXT,
+    root_cause TEXT,
+    resolution TEXT,
+    author TEXT
+);
+</code></pre>
+<p>使用一行 Python 指令將 <code>sample_erp_data.json</code> 載入記憶體 SQLite 並檢核五張表的資料列數：</p>
+<pre><code class="language-bash">python3 - &lt;&lt;'EOF'
+import json, sys
+from pathlib import Path
+sys.path.insert(0, &quot;starter-kit/sme_micro_ontology&quot;)
+from run_sme_demo import init_erp_sqlite
+
+data = json.loads(Path(&quot;starter-kit/sme_micro_ontology/sample_erp_data.json&quot;).read_text(encoding=&quot;utf-8&quot;))
+conn = init_erp_sqlite(data)
+for tbl in [&quot;orders&quot;, &quot;bom&quot;, &quot;inventory&quot;, &quot;machines&quot;, &quot;maintenance_kb&quot;]:
+    cnt = conn.execute(f&quot;SELECT COUNT(*) FROM {tbl}&quot;).fetchone()[0]
+    print(f&quot;Table {tbl:15s} -&gt; {cnt} rows&quot;)
+EOF
+</code></pre>
+<h4 id="s-dec17883_2">實測預期輸出</h4>
+<pre><code class="language-text">Table orders          -&gt; 2 rows
+Table bom             -&gt; 4 rows
+Table inventory       -&gt; 3 rows
+Table machines        -&gt; 2 rows
+Table maintenance_kb  -&gt; 2 rows
+</code></pre>
+<h4 id="s-663b433a_2">Checkpoint 驗收標準</h4>
+<ul>
+<li>[ ] 確認核心資料模型精準收斂為 <code>orders</code>（2 筆）、<code>bom</code>（4 筆）、<code>inventory</code>（3 筆）、<code>machines</code>（2 筆）、<code>maintenance_kb</code>（2 筆）五大結構。</li>
+<li>[ ] <code>ProductionOrder</code> 物件在 <code>OntologyEngine</code> 中已設定 <code>classification="INTERNAL"</code> 與 <code>allowed_purposes=["sme_scheduling", "erp_writeback"]</code>，防止未授權模組讀取訂單單價。</li>
+</ul>
+<h4 id="s-425d9d60_2">常見排錯</h4>
+<ul>
+<li><strong>錯誤訊息：<code>sqlite3.IntegrityError: UNIQUE constraint failed: orders.order_id</code></strong>：重複匯入相同主鍵訂單時發生。正式 ETL 應改用 <code>INSERT OR REPLACE INTO</code> 或 PostgreSQL <code>ON CONFLICT (order_id) DO UPDATE</code>。</li>
+<li><strong>錯誤訊息：<code>ModuleNotFoundError: No module named 'ontology_engine'</code></strong>：代表執行路徑未將 <code>starter-kit/common_core</code> 加入 <code>sys.path</code>；請確定當前工作目錄位於 <code>taiwan-palantir-book/</code> 根目錄。</li>
+</ul>
+<hr />
+<h3 id="s-9e829034">Step 2.2：執行 Recursive CTE 多階 BOM 缺料展開與數學驗證</h3>
+<h4 id="s-478f0ac7_3">操作目標</h4>
+<p>Excel <code>VLOOKUP</code> 無法自動穿透「成品 → 半成品 → 原料」多層依賴。本步驟以 SQL <code>WITH RECURSIVE</code> 同步展開已排程訂單 <code>ORD-2612-001</code>（400 件）與急單 <code>ORD-2612-002</code>（500 件），精確算出底層料件總需求與淨缺口。</p>
+<h4 id="s-783f6113">逐行 SQL 與執行指令</h4>
+<p>拆解 <code>run_sme_demo.py</code> 內建 <code>explode_bom_shortage()</code> 的核心 SQL 邏輯：</p>
+<pre><code class="language-sql">WITH RECURSIVE bom_tree(order_id, item_id, req_qty) AS (
+    -- 基準層 (Anchor Member)：展開第 1 階子件需求
+    SELECT o.order_id, b.child_id, o.qty * b.qty_per_parent
+    FROM orders o
+    JOIN bom b ON o.product_id = b.parent_id
+    UNION ALL
+    -- 遞迴層 (Recursive Member)：持續向下展開半成品 (如 SUB-BODY-01) 至底層原料
+    SELECT bt.order_id, b.child_id, bt.req_qty * b.qty_per_parent
+    FROM bom_tree bt
+    JOIN bom b ON bt.item_id = b.parent_id
+)
+SELECT i.item_id,
+       i.name,
+       SUM(bt.req_qty) AS total_req,
+       i.stock,
+       MAX(0, SUM(bt.req_qty) - i.stock) AS shortage,
+       i.lead_time_days
+FROM bom_tree bt
+JOIN inventory i ON bt.item_id = i.item_id
+GROUP BY i.item_id
+ORDER BY shortage DESC;
+</code></pre>
+<p>直接呼叫函式驗證多階展開結果：</p>
+<pre><code class="language-bash">python3 - &lt;&lt;'EOF'
+import json, sys
+from pathlib import Path
+sys.path.insert(0, &quot;starter-kit/sme_micro_ontology&quot;)
+from run_sme_demo import init_erp_sqlite, explode_bom_shortage
+
+data = json.loads(Path(&quot;starter-kit/sme_micro_ontology/sample_erp_data.json&quot;).read_text(encoding=&quot;utf-8&quot;))
+conn = init_erp_sqlite(data)
+for row in explode_bom_shortage(conn):
+    print(row)
+EOF
+</code></pre>
+<h4 id="s-f16dfb90">實測預期輸出與人工驗算對照</h4>
+<pre><code class="language-text">('MAT-SEAL-VITON', '氟橡膠耐油油封', 1800, 1200, 600, 6)
+('RAW-AL6061-ROD', '6061航太鋁棒', 900, 620, 280, 3)
+('MAT-BOLT-M6', 'SUS316內六角螺絲', 3600, 4000, 0, 2)
+</code></pre>
+<p>人工核對計算路徑（兩張訂單合計需求 $400 + 500 = 900$ 套 <code>ASM-VALVE-500</code>）：
+1. <strong><code>MAT-SEAL-VITON</code>（第 1 階直屬子件）</strong>：每套需 2 個，總需求 $= 900 \times 2 = 1,800$；現有庫存 $1,200$ $\Rightarrow$ <strong>缺口 $= 600$</strong>，採購前導期 <strong>6 天</strong>（超過急單第 4 天交期！）。
+2. <strong><code>RAW-AL6061-ROD</code>（第 2 階原料，經由 <code>SUB-BODY-01</code> 展開）</strong>：每套需 1 根鋁棒，總需求 $= 900 \times 1 \times 1 = 900$；現有庫存 $620$ $\Rightarrow$ <strong>缺口 $= 280$</strong>，採購前導期 <strong>3 天</strong>。
+3. <strong><code>MAT-BOLT-M6</code>（第 2 階標準件，經由 <code>SUB-BODY-01</code> 展開）</strong>：每套需 4 顆螺絲，總需求 $= 900 \times 1 \times 4 = 3,600$；現有庫存 $4,000$ $\Rightarrow$ <strong>缺口 $= 0$</strong>（庫存充足）。</p>
+<h4 id="s-663b433a_3">Checkpoint 驗收標準</h4>
+<ul>
+<li>[ ] Recursive CTE 必須精確檢出 <code>MAT-SEAL-VITON</code> <strong>缺口 600</strong> 與 <code>RAW-AL6061-ROD</code> <strong>缺口 280</strong>，且 <code>MAT-BOLT-M6</code> 缺口為 0。</li>
+<li>[ ] 系統自動識別出 <code>MAT-SEAL-VITON</code> 前導期 6 天大於急單交期 <code>due_day = 4</code>，成為後續 Day 3 模擬必須處理的關鍵瓶頸。</li>
+</ul>
+<h4 id="s-425d9d60_3">常見排錯</h4>
+<ul>
+<li><strong>錯誤訊息：SQL 執行出現無限遞迴或逾時</strong>：若真實 ERP BOM 資料因人為建檔失誤出現循環參照（例如 A 包含 B、B 又包含 A），SQLite / PostgreSQL Recursive CTE 會陷入迴圈。務必於 <code>bom_tree</code> 加入深度上限欄 <code>depth</code> 並限制 <code>WHERE bt.depth &lt; 15</code>（製造業常見 BOM 深度極限）。</li>
+<li><strong>缺口數字計算少算半成品下層零件</strong>：檢查 <code>JOIN inventory i ON bt.item_id = i.item_id</code> 之前，是否不慎過早過濾掉中間半成品 <code>SUB-BODY-01</code>；<code>bom_tree</code> 必須先保留所有中間節點完成遞迴展開，最後再於外層與 <code>inventory</code> 關聯彙總。</li>
+</ul>
+<hr />
+<h2 id="s-0b695590">Day 3：500 件急單 What-If 模擬與生管寫回</h2>
+<h3 id="s-4700c542">Step 3.1：執行 <code>run_sme_demo.py</code> 與拆解雙方案 What-If 淨利／交期邏輯</h3>
+<h4 id="s-478f0ac7_4">操作目標</h4>
+<p>面對 500 件急單 <code>ORD-2612-002</code>（單價 NT$3,200、第 4 天交貨），生管不得直接修改正式排程表試算。本步驟執行 <code>run_sme_demo.py</code>，並拆解 <code>create_scenario_sandbox()</code> 如何利用 <code>copy.deepcopy</code> 在記憶體沙盒中模擬雙方案產能、物料前導期與淨利。</p>
+<h4 id="s-c1a976a2">逐行指令與計算邏輯拆解</h4>
+<ol>
+<li><strong>執行完整 Lab 02 端到端實戰腳本</strong>：</li>
+</ol>
+<pre><code class="language-bash">cd &quot;/Users/wuruiqing/Documents/47./taiwan-palantir-book&quot;
+python3 starter-kit/sme_micro_ontology/run_sme_demo.py
+</code></pre>
+<ol start="2">
+<li><strong>逐行拆解 <code>run_sme_demo.py</code> 第 128–153 行雙方案數學算式</strong>：</li>
+</ol>
+<ul>
+<li><strong>訂單總營收</strong>：$500 \text{ 件} \times \text{NT\$}3,200 = \text{NT\$}1,600,000$。</li>
+<li><strong>單組標準 BOM 材料成本</strong>：
+  $$\text{NT\$}450\ (\text{鋁棒}) + 4 \times \text{NT\$}12\ (\text{螺絲}) + 2 \times \text{NT\$}95\ (\text{油封}) = \text{NT\$}688/\text{組}$$
+  500 組標準材料基準成本 $= 500 \times 688 = \text{NT\$}344,000$。</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">評估指標</th>
+<th style="text-align: left;">方案 A：單機 <code>CNC-02</code> 加班（<code>SIM_SINGLE</code>）</th>
+<th style="text-align: left;">方案 B：<code>CNC-01 + CNC-02</code> 雙機協作＋鄰廠調料（<code>SIM_DUAL</code>）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><strong>每日最大加班產能</strong></td>
+<td style="text-align: left;"><code>CNC-02</code> 單機加班 $= 140$ 件／天</td>
+<td style="text-align: left;"><code>CNC-01</code>（160）＋ <code>CNC-02</code>（140）$= 300$ 件／天</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>預估加工天數</strong></td>
+<td style="text-align: left;">$500 / 140 \approx 3.57$ 天（產能緊繃且油封前導期需 6 天）</td>
+<td style="text-align: left;">$500 / 300 + 0.5\ (\text{換線緩衝}) = 2.17$ 天</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>是否於第 4 天準時達交</strong></td>
+<td style="text-align: left;"><strong><code>False</code>（無法達交）</strong></td>
+<td style="text-align: left;"><strong><code>True</code>（準時達交）</strong></td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>加班費計算</strong></td>
+<td style="text-align: left;"><code>CNC-02</code> 加班 4 天：$\text{NT\$}7,800 \times 4 = \text{NT\$}31,200$</td>
+<td style="text-align: left;">雙機加班 2 天：$(\text{NT\$}8,500 + \text{NT\$}7,800) \times 2 = \text{NT\$}32,600$</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>緊急調料與空運追料費</strong></td>
+<td style="text-align: left;">$\text{NT\$}90,000$</td>
+<td style="text-align: left;">$\text{NT\$}45,000$（調度鄰廠鋁棒＋急件油封）</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>預估淨利算式</strong></td>
+<td style="text-align: left;">$1,600,000 - (344,000 + 31,200 + 90,000)$</td>
+<td style="text-align: left;">$1,600,000 - (344,000 + 32,600 + 45,000)$</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>最終預估淨利</strong></td>
+<td style="text-align: left;"><strong>NT\$ 1,134,800 元</strong></td>
+<td style="text-align: left;"><strong>NT\$ 1,178,400 元</strong>（多賺 <strong>NT\$ 43,600 元</strong>）</td>
+</tr>
+</tbody>
+</table>
+<h4 id="s-dec17883_3">實測預期輸出</h4>
+<pre><code class="language-text">=== [Lab 02] 中小企業微本體論 5 日實戰引擎實測 ===
+[Day 2] 多階 BOM 物料需求與缺料展開:
+  - MAT-SEAL-VITON (氟橡膠耐油油封): 需求=1800, 庫存=1200, 缺口=600, 採購前導期=6天
+  - RAW-AL6061-ROD (6061航太鋁棒): 需求=900, 庫存=620, 缺口=280, 採購前導期=3天
+  - MAT-BOLT-M6 (SUS316內六角螺絲): 需求=3600, 庫存=4000, 缺口=0, 採購前導期=2天
+[Day 3a] What-If 比較 -&gt; 方案A：單機 CNC-02 加班 淨利=1,134,800元 | 方案B：雙機協作 + 調度鄰廠鋁棒 + 急件油封 淨利=1,178,400元 (準時達交=True)
+[Day 3b] 生管核准寫回 ERP 佇列 -&gt; EXECUTED: ACT-E7F05F9F 已寫回 ProductionOrder:ORD-2612-002
+[Day 4] 老師傅 GraphRAG 檢索結果: [SRC:WO-2025-089] 先更換 W-CARB-08 精搪刀片並將主軸轉速降 12%、進給維持 0.08mm/rev（作者：陳老師傅 (28年年資)）
+[Day 5] 稽核鏈驗證 -&gt; VERIFIED: 共 7 筆稽核紀錄完整無竄改
+=== [Lab 02] 實測全部通過 (PASS) ===
+</code></pre>
+<p><em>(註：<code>ACT-E7F05F9F</code> 為隨機產生之 8 碼十六進位請求編號，每次執行將產生不同識別碼。)</em></p>
+<h4 id="s-663b433a_4">Checkpoint 驗收標準</h4>
+<ul>
+<li>[ ] 方案 A 淨利精確等於 <strong>1,134,800 元</strong>且無法達交；方案 B 淨利精確等於 <strong>1,178,400 元</strong>且 <code>準時達交=True</code>。</li>
+<li>[ ] 執行 <code>sandbox_a.apply_virtual_patch(...)</code> 與 <code>sandbox_b.apply_virtual_patch(...)</code> 後，正式庫中的 <code>ORD-2612-002</code> 狀態仍維持 <code>RUSH_PENDING</code>，驗證沙盒完全隔離不汙染正式營運資料。</li>
+</ul>
+<h4 id="s-425d9d60_4">常見排錯</h4>
+<ul>
+<li><strong>忽略在製工單對機台產能的影響</strong>：方案 B 同時動用 <code>CNC-01</code> 協作，實務上需確認 <code>ORD-2612-001</code>（原排在 <code>CNC-01</code>，<code>due_day = 5</code>）是否會被擠壓延誤；本微本體論架構透過 <code>ScenarioSandbox</code> 複製全部 <code>ProductionOrder</code> 快照，工程師可直接在 <code>evaluate</code> 函數中遍歷檢查所有訂單的總工時。</li>
+</ul>
+<hr />
+<h3 id="s-97908f71">Step 3.2：生管主管簽核寫回 ERP 確認佇列與稽核驗證</h3>
+<h4 id="s-478f0ac7_5">操作目標</h4>
+<p>嚴守Ch08「<strong>禁止全自動無人簽核寫回</strong>」鐵律與台灣《人工智慧基本法》人類自主原則。AI 助理（<code>sme_assistant_taide</code>）僅能發起 <code>PROPOSED</code> 提案，必須歷經生管組長覆核（<code>REVIEWED</code>）與生管主管核准（<code>APPROVED</code>），並通過 <code>PolicyGate</code> 檢驗角色權限、目的限制（<code>erp_writeback</code>）與 <code>is_human_verified=True</code> 後，始可將狀態轉換為 <code>EXECUTED</code> 並寫入不可竄改稽核鏈。</p>
+<h4 id="s-a1827b0e">逐行指令與狀態機檢驗</h4>
+<ol>
+<li>
+<p><strong>檢視 <code>run_sme_demo.py</code> 受控寫回狀態轉移流程（第 156–180 行）</strong>：
+   - <code>propose_action(..., proposer_id="sme_assistant_taide")</code> $\rightarrow$ 寫入 <code>action_requests</code>（狀態 <code>PROPOSED</code>）並新增第 3 筆稽核紀錄。
+   - <code>transition_action(req_id, "REVIEWED", "pmc_lead_chen")</code> $\rightarrow$ 記錄生管組長覆核（第 4 筆稽核紀錄）。
+   - <code>transition_action(req_id, "APPROVED", "pmc_manager_wu")</code> $\rightarrow$ 記錄生管主管核准（第 5 筆稽核紀錄）。
+   - <code>execute_action(req_id, PolicyRequest(..., purpose="erp_writeback", is_human_verified=True))</code> $\rightarrow$ 更新正式物件版本（第 6 筆 <code>UPSERT_OBJECT</code>）與執行紀錄（第 7 筆 <code>EXECUTE_ACTION</code>），將 <code>ORD-2612-002</code> 的 <code>status</code> 更新為 <code>CONFIRMED_TO_ERP</code>、<code>machine_id</code> 更新為 <code>CNC-01+CNC-02</code>。</p>
+</li>
+<li>
+<p><strong>紅隊測試（Red-Teaming）：驗證「未經人工覆核或跨目的呼叫」必定被策略閘道阻斷</strong>：</p>
+</li>
+</ol>
+<pre><code class="language-bash">python3 - &lt;&lt;'EOF'
+import sys
+sys.path.insert(0, &quot;starter-kit/common_core&quot;)
+from ontology_engine import ActionType, OntologyEngine, PolicyGate, PolicyRequest
+
+act = ActionType(&quot;ACCEPT_RUSH_ORDER&quot;, &quot;ProductionOrder&quot;, True, [&quot;pmc_manager&quot;], [&quot;erp_writeback&quot;])
+# 測試未人工確認 (is_human_verified=False)
+ok1, msg1 = PolicyGate.evaluate(PolicyRequest(&quot;taide&quot;, &quot;pmc_manager&quot;, &quot;INTERNAL&quot;, &quot;erp_writeback&quot;, &quot;ACCEPT_RUSH_ORDER&quot;, &quot;INTERNAL&quot;, [&quot;erp_writeback&quot;], is_human_verified=False, ai_proposed=True), act)
+# 測試違規目的 (purpose=&quot;marketing_analytics&quot;)
+ok2, msg2 = PolicyGate.evaluate(PolicyRequest(&quot;wu&quot;, &quot;pmc_manager&quot;, &quot;INTERNAL&quot;, &quot;marketing_analytics&quot;, &quot;ACCEPT_RUSH_ORDER&quot;, &quot;INTERNAL&quot;, [&quot;sme_scheduling&quot;, &quot;erp_writeback&quot;], is_human_verified=True), act)
+print(&quot;攔截測試 1:&quot;, ok1, msg1)
+print(&quot;攔截測試 2:&quot;, ok2, msg2)
+EOF
+</code></pre>
+<h4 id="s-dec17883_4">實測預期輸出</h4>
+<pre><code class="language-text">攔截測試 1: False DENY: 違反《人工智慧基本法》人類自主原則，受控寫回必須完成實質人工覆核
+攔截測試 2: False DENY: 違反目的限制（Purpose 'marketing_analytics' 未獲本體論契約授權）
+</code></pre>
+<p>而正式流程經生管核准後，<code>run_sme_demo.py</code> 會輸出：</p>
+<pre><code class="language-text">[Day 3b] 生管核准寫回 ERP 佇列 -&gt; EXECUTED: ACT-... 已寫回 ProductionOrder:ORD-2612-002
+[Day 5] 稽核鏈驗證 -&gt; VERIFIED: 共 7 筆稽核紀錄完整無竄改
+</code></pre>
+<h4 id="s-663b433a_5">Checkpoint 驗收標準</h4>
+<ul>
+<li>[ ] <code>ProductionOrder:ORD-2612-002</code> 的最終 <code>status</code> 為 <code>CONFIRMED_TO_ERP</code>，<code>machine_id</code> 為 <code>CNC-01+CNC-02</code>。</li>
+<li>[ ] 稽核鏈 <code>verify_chain()</code> 回傳 <code>VERIFIED: 共 7 筆稽核紀錄完整無竄改</code>（前 2 筆為初期入庫 <code>UPSERT_OBJECT</code>，後 5 筆涵蓋 <code>PROPOSE</code>、<code>REVIEWED</code>、<code>APPROVED</code>、<code>UPSERT</code>、<code>EXECUTE</code>）。</li>
+<li>[ ] 未經自然人簽核（<code>is_human_verified=False</code>）與目的越權之寫回請求皆被 <code>PolicyGate</code> 明確拒絕（<code>DENY</code>）。</li>
+</ul>
+<h4 id="s-425d9d60_5">常見排錯</h4>
+<ul>
+<li><strong>錯誤訊息：<code>ValueError: 非法狀態轉移: PROPOSED -&gt; APPROVED</code></strong>：<code>OntologyEngine.VALID_TRANSITIONS</code> 強制要求必須依序走完 <code>PROPOSED -&gt; REVIEWED -&gt; APPROVED -&gt; EXECUTED</code>，不可跳過組長覆核直接核准；若微型工廠只有一人簽核，應在規則設計階段明確區分角色或調整前置狀態機。</li>
+</ul>
+<hr />
+<h2 id="s-9c1dee47">Day 4：老師傅經驗傳承 GraphRAG 與防幻覺部署</h2>
+<h3 id="s-6b23d06e">Step 4.1：建構「CNC 機台 → 維修工單 → 解決方案」知識圖譜關聯檢索</h3>
+<h4 id="s-478f0ac7_6">操作目標</h4>
+<p>純向量 RAG 常將不同機台、不同材料的維修文字碎片混在一起，造成新進技師調錯參數而撞機報廢。本步驟建構錨定於本體論實體的 <strong>GraphRAG（知識圖譜增強檢索）</strong>：先依 <code>machine_id</code>（機台實體節點）鎖定圖譜子圖，再針對故障症狀與根因進行比對，並強制附帶可追溯工單標籤 <code>[SRC:WO-...]</code>。</p>
+<h4 id="s-50270d1c">逐行檢索腳本與執行</h4>
+<p>檢視並實測 <code>graph_rag_lookup(conn, machine_id, query_kw)</code>：</p>
+<pre><code class="language-bash">python3 - &lt;&lt;'EOF'
+import json, sys
+from pathlib import Path
+sys.path.insert(0, &quot;starter-kit/sme_micro_ontology&quot;)
+from run_sme_demo import init_erp_sqlite, graph_rag_lookup
+
+data = json.loads(Path(&quot;starter-kit/sme_micro_ontology/sample_erp_data.json&quot;).read_text(encoding=&quot;utf-8&quot;))
+conn = init_erp_sqlite(data)
+
+# 1. 精準命中 CNC-01 振刀工單
+hits = graph_rag_lookup(conn, &quot;CNC-01&quot;, &quot;振刀&quot;)
+print(&quot;命中筆數:&quot;, len(hits))
+print(&quot;結構化回傳:&quot;, json.dumps(hits, ensure_ascii=False, indent=2))
+
+# 2. 跨機台隔離驗證：查 CNC-02 振刀應回傳空集合，絕不張冠李戴
+cross_hits = graph_rag_lookup(conn, &quot;CNC-02&quot;, &quot;振刀&quot;)
+print(&quot;CNC-02 跨機台查詢筆數:&quot;, len(cross_hits))
+EOF
+</code></pre>
+<h4 id="s-dec17883_5">實測預期輸出</h4>
+<pre><code class="language-json">命中筆數: 1
+結構化回傳: [
+  {
+    &quot;citation&quot;: &quot;[SRC:WO-2025-089]&quot;,
+    &quot;machine_id&quot;: &quot;CNC-01&quot;,
+    &quot;symptom&quot;: &quot;AL6061 閥體內孔真圓度超差與高頻振刀&quot;,
+    &quot;root_cause&quot;: &quot;主軸冷卻液流量不足加上刀具磨耗超過 75%&quot;,
+    &quot;resolution&quot;: &quot;先更換 W-CARB-08 精搪刀片並將主軸轉速降 12%、進給維持 0.08mm/rev&quot;,
+    &quot;author&quot;: &quot;陳老師傅 (28年年資)&quot;
+  }
+]
+CNC-02 跨機台查詢筆數: 0
+</code></pre>
+<h4 id="s-663b433a_6">Checkpoint 驗收標準</h4>
+<ul>
+<li>[ ] 查詢 <code>CNC-01</code> + <code>振刀</code> 必須精確命中 <code>[SRC:WO-2025-089]</code>（陳老師傅 28 年年資之調機參數），且輸出包含完整根因與處置步驟。</li>
+<li>[ ] 查詢不同機台 <code>CNC-02</code> + <code>振刀</code> 時回傳 <code>0</code> 筆，證明圖譜邊界已有效隔離跨機台誤用風險。</li>
+</ul>
+<h4 id="s-425d9d60_6">常見排錯</h4>
+<ul>
+<li><strong>產線現場口語同義詞無法命中（例如老師傅寫「震刀」而非「振刀」）</strong>：在正式 PostgreSQL + <code>pgvector</code> 環境（附錄 B 範本 4）中，應同時維持 <code>WHERE machine_id = $1</code> 的結構化圖譜過濾，並對 <code>symptom</code> 欄位改以 <code>pgvector</code> HNSW 餘弦相似度（<code>ORDER BY embedding &lt;=&gt; $2</code>）或同義詞辭典檢索，兼顧語意彈性與機台拓撲精準度。</li>
+</ul>
+<hr />
+<h3 id="s-e541b822">Step 4.2：部署地端 Ollama / TAIDE 防幻覺 System Prompt 與引用強制檢核</h3>
+<h4 id="s-478f0ac7_7">操作目標</h4>
+<p>將 Step 4.1 檢索出的結構化工單送交地端主權模型 <strong>TAIDE</strong>（透過本機 Ollama <code>127.0.0.1:11434</code> 推論，確保廠內製程參數與機密零出廠）時，必須透過 <strong>System Prompt 契約約束</strong>與 <strong>後置正則防線（Output Guardrail）</strong>，強制模型「未引用 <code>[SRC:WO-...]</code> 工單編號不得輸出任何調機建議」，徹底杜絕生成式 AI 臆測參數。</p>
+<h4 id="s-461ea98f">逐行 System Prompt 範本、Ollama 呼叫與後置驗證腳本</h4>
+<ol>
+<li><strong>地端 Ollama / TAIDE 防幻覺系統提示詞（System Prompt）範本</strong>：</li>
+</ol>
+<pre><code class="language-text">你是台灣精密加工廠的「地端維修決策助理（TAIDE）」。請嚴格遵守以下鐵律：
+1. 你只能根據下方 &lt;GRAPH_CONTEXT&gt; 區塊內提供的已驗證維修工單回答問題，嚴禁使用預訓練記憶編造任何刀具型號、主軸轉速、進給率或公差數值。
+2. 每一項維修處置建議，句首或句尾必須明確標註對應的工單引用標籤，格式嚴格為 [SRC:WO-YYYY-NNN]（例如 [SRC:WO-2025-089]）。
+3. 若 &lt;GRAPH_CONTEXT&gt; 為空、或無法直接回答現場人員的問題，你必須僅回覆：「查無相符之實證維修工單紀錄，請立即停機並升級通報值班主管或資深技師現場確認。」不得輸出任何推測性操作建議。
+</code></pre>
+<ol start="2">
+<li><strong>（已啟動 <code>local-taide-llm</code> 容器時）透過本機 API 呼叫 TAIDE 並進行防幻覺引用檢核</strong>：</li>
+</ol>
+<pre><code class="language-bash"># 步驟 A：確認地端模型已載入（以實際匯入之 TAIDE GGUF 模型名稱為準）
+curl -s http://127.0.0.1:11434/api/tags
+
+# 步驟 B：執行 Python 後置引用強制檢查閘道（無須 GPU 即可在本機測試攔截邏輯）
+python3 - &lt;&lt;'EOF'
+import re
+
+VALID_TICKETS = {&quot;WO-2025-089&quot;, &quot;WO-2026-014&quot;}
+
+def guard_llm_advice(llm_text: str) -&gt; tuple[bool, str]:
+    &quot;&quot;&quot;強制檢查模型輸出是否包含已存在於知識庫之 [SRC:WO-...] 引用。&quot;&quot;&quot;
+    if &quot;查無相符之實證維修工單紀錄&quot; in llm_text:
+        return True, llm_text
+    refs = re.findall(r&quot;\[SRC:(WO-\d{4}-\d{3})\]&quot;, llm_text)
+    if not refs:
+        return False, &quot;BLOCKED: AI 回覆未附帶 [SRC:WO-...] 實證工單引用，已攔截輸出！&quot;
+    unknown = [r for r in refs if r not in VALID_TICKETS]
+    if unknown:
+        return False, f&quot;BLOCKED: 偵測到偽造或不存在的工單編號 {unknown}！&quot;
+    return True, llm_text
+
+print(&quot;測試 1（合規引用）:&quot;, guard_llm_advice(&quot;[SRC:WO-2025-089] 建議先更換 W-CARB-08 精搪刀片並將主軸轉速降 12%。&quot;))
+print(&quot;測試 2（無引用幻覺）:&quot;, guard_llm_advice(&quot;建議直接把主軸轉速拉高 20% 並關閉冷卻液。&quot;))
+print(&quot;測試 3（偽造工單號）:&quot;, guard_llm_advice(&quot;[SRC:WO-9999-999] 請調整刀塔壓力。&quot;))
+EOF
+</code></pre>
+<h4 id="s-dec17883_6">實測預期輸出</h4>
+<pre><code class="language-text">測試 1（合規引用）: (True, '[SRC:WO-2025-089] 建議先更換 W-CARB-08 精搪刀片並將主軸轉速降 12%。')
+測試 2（無引用幻覺）: (False, 'BLOCKED: AI 回覆未附帶 [SRC:WO-...] 實證工單引用，已攔截輸出！')
+測試 3（偽造工單號）: (False, 'BLOCKED: 偵測到偽造或不存在的工單編號 [\'WO-9999-999\']！')
+</code></pre>
+<h4 id="s-663b433a_7">Checkpoint 驗收標準</h4>
+<ul>
+<li>[ ] System Prompt 已寫死「查無實證即拒答」與 <code>[SRC:WO-...]</code> 引用格式要求。</li>
+<li>[ ] 後置檢查函式 <code>guard_llm_advice()</code> 成功攔截無引用之建議及偽造工單編號（如 <code>WO-9999-999</code>），僅放行經資料庫查證存在之工單建議。</li>
+</ul>
+<h4 id="s-425d9d60_7">常見排錯</h4>
+<ul>
+<li><strong>呼叫 <code>127.0.0.1:11434</code> 出現 <code>Connection refused</code></strong>：表示尚未啟動 <code>local-taide-llm</code> 容器或 Ollama 服務，請回到 Step 1.1 檢查 <code>docker compose ps</code> 狀態；另外推論溫度參數應設為 <code>temperature: 0.0</code> 至 <code>0.1</code>，降低生成隨機性。</li>
+</ul>
+<hr />
+<h2 id="s-b21d62ea">Day 5：3-2-1 不可變防勒索備份與週期演練</h2>
+<h3 id="s-1fe4c83c">Step 5.1：加密打包、SHA-256 校驗與 MinIO Object Lock / 離線硬碟 3-2-1 備份腳本</h3>
+<h4 id="s-478f0ac7_8">操作目標</h4>
+<p>中小企業一旦遭勒索病毒加密，未隔離的備份 NAS 往往一併毀損。本步驟落實 <strong>3-2-1 不可變備份</strong>（3 份複本、2 種介質、1 份 WORM 或氣隙離線）：將本體論資料夾打包並以 <strong>AES-256-CBC（PBKDF2）</strong> 加密、產生 <strong>SHA-256</strong> 校驗檔，並推送至 <strong>MinIO Object Lock（30 天 COMPLIANCE 鎖定）</strong> 與離線硬碟暫存區。</p>
+<h4 id="s-4895538b">逐行可執行備份腳本</h4>
+<p>以下腳本可直接執行加密打包與雜湊產生；若已啟動 <code>minio-lakehouse</code>，會自動上傳至 WORM 鎖定儲存桶：</p>
+<pre><code class="language-bash">cat &lt;&lt;'EOF' &gt; /tmp/sme_321_backup.sh
+#!/usr/bin/env bash
+set -euo pipefail
+
+BACKUP_ROOT=&quot;/tmp/sme_321_vault&quot;
+SRC_DIR=&quot;/Users/wuruiqing/Documents/47./taiwan-palantir-book/starter-kit/sme_micro_ontology&quot;
+STAMP=&quot;$(date +%Y%m%d_%H%M%S)&quot;
+ARCHIVE=&quot;${BACKUP_ROOT}/sme_ontology_${STAMP}.tar.gz&quot;
+ENC_FILE=&quot;${ARCHIVE}.enc&quot;
+SHA_FILE=&quot;${ENC_FILE}.sha256&quot;
+# 實務上請由密碼管理員或硬體金鑰注入，切勿寫死於腳本中
+export BACKUP_PASSPHRASE=&quot;${SME_BACKUP_KEY:-Demo_Passphrase_ChangeInProd_2026}&quot;
+
+mkdir -p &quot;${BACKUP_ROOT}/offline_usb_staging&quot;
+
+# 1. 打包核心本體論資料與設定（複本 1 來源）
+tar -czf &quot;${ARCHIVE}&quot; -C &quot;$(dirname &quot;${SRC_DIR}&quot;)&quot; &quot;$(basename &quot;${SRC_DIR}&quot;)&quot;
+
+# 2. 使用 OpenSSL AES-256-CBC + PBKDF2 加密，並移除未加密中繼壓縮檔
+openssl enc -aes-256-cbc -salt -pbkdf2 -iter 100000 \
+  -in &quot;${ARCHIVE}&quot; -out &quot;${ENC_FILE}&quot; -pass env:BACKUP_PASSPHRASE
+rm -f &quot;${ARCHIVE}&quot;
+
+# 3. 以相對檔名產生跨平台 SHA-256 校驗檔（確保外接硬碟可攜性）
+if command -v sha256sum &gt;/dev/null 2&gt;&amp;1; then
+  (cd &quot;${BACKUP_ROOT}&quot; &amp;&amp; sha256sum &quot;$(basename &quot;${ENC_FILE}&quot;)&quot; &gt; &quot;${SHA_FILE}&quot;)
+else
+  (cd &quot;${BACKUP_ROOT}&quot; &amp;&amp; shasum -a 256 &quot;$(basename &quot;${ENC_FILE}&quot;)&quot; &gt; &quot;${SHA_FILE}&quot;)
+fi
+
+# 4. 複本 2：寫入實體氣隙外接硬碟暫存區（複製後應實體拔除離線保存）
+cp -p &quot;${ENC_FILE}&quot; &quot;${SHA_FILE}&quot; &quot;${BACKUP_ROOT}/offline_usb_staging/&quot;
+
+# 5. 複本 3（選配 MinIO Object Lock WORM）
+if command -v mc &gt;/dev/null 2&gt;&amp;1 &amp;&amp; curl -sf http://127.0.0.1:9000/minio/health/live &gt;/dev/null 2&gt;&amp;1; then
+  mc alias set sme-minio http://127.0.0.1:9000 &quot;${MINIO_USER:-sme_lake_admin}&quot; &quot;${MINIO_PASSWORD:-ChangeMe_StrongMinioPass_2026!}&quot; &gt;/dev/null
+  mc mb --with-lock --ignore-existing sme-minio/sme-immutable-backups
+  mc retention set --default compliance &quot;30d&quot; sme-minio/sme-immutable-backups
+  mc cp &quot;${ENC_FILE}&quot; &quot;${SHA_FILE}&quot; sme-minio/sme-immutable-backups/
+  echo &quot;[MinIO WORM] 已上傳並鎖定 30 天不可刪除保護&quot;
+else
+  echo &quot;[Info] 未偵測到本機 MinIO/mc，已完成本地加密打包與離線硬碟暫存區寫入&quot;
+fi
+
+echo &quot;[Backup OK] 加密備份檔: ${ENC_FILE}&quot;
+cat &quot;${SHA_FILE}&quot;
+EOF
+
+chmod +x /tmp/sme_321_backup.sh
+SME_BACKUP_KEY=&quot;Test_Run_Key_2026&quot; bash /tmp/sme_321_backup.sh
+</code></pre>
+<h4 id="s-dec17883_7">實測預期輸出</h4>
+<pre><code class="language-text">[Info] 未偵測到本機 MinIO/mc，已完成本地加密打包與離線硬碟暫存區寫入
+[Backup OK] 加密備份檔: /tmp/sme_321_vault/sme_ontology_20261212_081800.tar.gz.enc
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  sme_ontology_20261212_081800.tar.gz.enc
+</code></pre>
+<p><em>(註：實際時間戳記與 SHA-256 雜湊值依每次打包內容動態計算。)</em></p>
+<h4 id="s-663b433a_8">Checkpoint 驗收標準</h4>
+<ul>
+<li>[ ] 已產出 <code>.tar.gz.enc</code> 與 <code>.sha256</code> 校驗檔，且明文 <code>.tar.gz</code> 已自動刪除。</li>
+<li>[ ] MinIO 環境下 <code>mc retention info sme-minio/sme-immutable-backups</code> 顯示保留模式為 <code>COMPLIANCE</code>（30 天內無法刪除）。</li>
+<li>[ ] 氣隙外接硬碟同步完成後已實體斷線存放。</li>
+</ul>
+<h4 id="s-425d9d60_8">常見排錯</h4>
+<ul>
+<li><strong>錯誤訊息：<code>Bucket locking cannot be enabled on an existing bucket</code></strong>：MinIO Object Lock 須於建桶時以 <code>mc mb --with-lock</code> 啟用，無法對舊桶開啟。</li>
+<li><strong>macOS 提示 <code>sha256sum: command not found</code></strong>：macOS 預設提供 <code>shasum -a 256</code>，腳本已自動偵測切換。</li>
+</ul>
+<hr />
+<h3 id="s-36cd8ec6">Step 5.2：災難還原演練與中小企業《個資法》／防勒索檢核表</h3>
+<h4 id="s-478f0ac7_9">操作目標</h4>
+<p>本步驟模擬災難發生後，從離線加密備份進行 <strong>SHA-256 驗真 → AES-256 解密還原 → 執行 <code>run_sme_demo.py</code> 確認業務邏輯與稽核鏈 <code>VERIFIED</code></strong>，並檢核 <strong>RTO &lt; 2 小時、RPO &lt; 15 分鐘</strong> 與 2026 年台灣三大數位法規底線。</p>
+<h4 id="s-d7311030">逐行還原演練指令</h4>
+<pre><code class="language-bash">cat &lt;&lt;'EOF' &gt; /tmp/sme_restore_drill.sh
+#!/usr/bin/env bash
+set -euo pipefail
+
+VAULT_DIR=&quot;/tmp/sme_321_vault/offline_usb_staging&quot;
+RESTORE_DIR=&quot;/tmp/sme_restore_test&quot;
+export BACKUP_PASSPHRASE=&quot;${SME_BACKUP_KEY:-Demo_Passphrase_ChangeInProd_2026}&quot;
+
+rm -rf &quot;${RESTORE_DIR}&quot;
+mkdir -p &quot;${RESTORE_DIR}&quot;
+
+LATEST_ENC=&quot;$(ls -t &quot;${VAULT_DIR}&quot;/*.enc | head -n 1)&quot;
+LATEST_SHA=&quot;${LATEST_ENC}.sha256&quot;
+
+echo &quot;1. 驗證備份檔 SHA-256 完整性...&quot;
+if command -v sha256sum &gt;/dev/null 2&gt;&amp;1; then
+  (cd &quot;${VAULT_DIR}&quot; &amp;&amp; sha256sum -c &quot;$(basename &quot;${LATEST_SHA}&quot;)&quot;)
+else
+  (cd &quot;${VAULT_DIR}&quot; &amp;&amp; shasum -a 256 -c &quot;$(basename &quot;${LATEST_SHA}&quot;)&quot;)
+fi
+
+echo &quot;2. 解密並解壓縮至隔離還原目錄...&quot;
+openssl enc -d -aes-256-cbc -pbkdf2 -iter 100000 \
+  -in &quot;${LATEST_ENC}&quot; -pass env:BACKUP_PASSPHRASE | tar -xz -C &quot;${RESTORE_DIR}&quot;
+
+echo &quot;3. 驗證還原後檔案與本體論引擎狀態...&quot;
+ls -lh &quot;${RESTORE_DIR}/sme_micro_ontology&quot;
+EOF
+
+chmod +x /tmp/sme_restore_drill.sh
+SME_BACKUP_KEY=&quot;Test_Run_Key_2026&quot; bash /tmp/sme_restore_drill.sh
+</code></pre>
+<p>還原確認後，回到專案目錄執行全套驗收（確認包含稽核鏈完整性檢核通過）：</p>
+<pre><code class="language-bash">cd &quot;/Users/wuruiqing/Documents/47./taiwan-palantir-book&quot;
+python3 starter-kit/sme_micro_ontology/run_sme_demo.py | grep -E &quot;Day 5|PASS&quot;
+</code></pre>
+<h4 id="s-dec17883_8">實測預期輸出</h4>
+<pre><code class="language-text">1. 驗證備份檔 SHA-256 完整性...
+sme_ontology_20261212_081800.tar.gz.enc: OK
+2. 解密並解壓縮至隔離還原目錄...
+3. 驗證還原後檔案與本體論引擎狀態...
+total 24
+-rw-r--r--  1 user  staff   6.8K  run_sme_demo.py
+-rw-r--r--  1 user  staff   1.8K  sample_erp_data.json
+[Day 5] 稽核鏈驗證 -&gt; VERIFIED: 共 7 筆稽核紀錄完整無竄改
+=== [Lab 02] 實測全部通過 (PASS) ===
+</code></pre>
+<h4 id="s-6133060c">Checkpoint 驗收標準與《個資法》／防勒索實務檢核表</h4>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">檢核類別</th>
+<th style="text-align: left;">必查項目</th>
+<th style="text-align: left;">對應法規或工程依據</th>
+<th style="text-align: left;">驗收狀態</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><strong>災難復原指標</strong></td>
+<td style="text-align: left;">SHA-256 校驗通過、解密還原耗時確認、稽核鏈 <code>verify_chain()</code> 回傳 <code>VERIFIED</code></td>
+<td style="text-align: left;">3-2-1 WORM 備份原則（RTO &lt; 2 小時 / RPO &lt; 15 分鐘）</td>
+<td style="text-align: left;">[ ]</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>網段與權限隔離</strong></td>
+<td style="text-align: left;">OT 機台網段、老舊 ERP 唯讀 View、微本體論運算網段已三層 VLAN 隔離，SSH 停用密碼登入</td>
+<td style="text-align: left;">數位發展部《資通安全管理法》修法與零信任架構（ZTA）</td>
+<td style="text-align: left;">[ ]</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>軟體供應鏈安全</strong></td>
+<td style="text-align: left;">已執行 <code>Syft</code> / <code>Trivy</code> 產出 SBOM，確認未使用管制清單設備或未驗證權重</td>
+<td style="text-align: left;">2025/09 修正公布之《資通安全管理法》與供應鏈合規要求</td>
+<td style="text-align: left;">[ ]</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>個資防護與外洩應變</strong></td>
+<td style="text-align: left;">客戶電話／統編／報價單價僅於地端 TAIDE 推論；已備妥事故四大義務通報表（通知當事人、通報主管機關、採取應變、留存紀錄）</td>
+<td style="text-align: left;">2025 年底修正三讀之《個人資料保護法》與個人資料保護委員會（PDPC）2026 年共通版安維辦法預告規範</td>
+<td style="text-align: left;">[ ]</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>AI 人類自主問責</strong></td>
+<td style="text-align: left;">所有 ERP 寫回皆鎖定於 <code>PROPOSED -&gt; REVIEWED -&gt; APPROVED -&gt; EXECUTED</code> 佇列</td>
+<td style="text-align: left;">2026/01/16 施行之《人工智慧基本法》人類自主、透明可解釋與問責原則</td>
+<td style="text-align: left;">[ ]</td>
+</tr>
+</tbody>
+</table>
+<h4 id="s-425d9d60_9">常見排錯</h4>
+<ul>
+<li><strong>錯誤訊息：<code>bad decrypt</code> 或 <code>EVP_DecryptFinal_ex:bad decrypt</code></strong>：表示還原時輸入的 <code>SME_BACKUP_KEY</code> 與加密時不一致，或測試時未透過相同的 <code>-pbkdf2 -iter 100000</code> 參數加解密；務必將還原演練與金鑰保管納入每季固定演練 SOP。</li>
+<li><strong>解壓縮成功但 <code>verify_chain()</code> 回傳 <code>TAMPER_DETECTED</code></strong>：若將正式環境的 SQLite 檔在運作途中直接 <code>cp</code> 複製，可能導致 WAL 日誌未合併而造成檔案毀損；熱備份 SQLite 務必使用 <code>sqlite3 &lt;db&gt; ".backup '&lt;dest&gt;'"</code> 或先透過事件重放快照寫入備份檔。</li>
+</ul>
+<hr />
+<h2 id="s-72a22162">本實作手冊科學驗證與安全合規依據</h2>
+<ol>
+<li><strong>原著與潔淨室架構依據</strong>
+   - 依循《打造台灣版 Palantir》全書事實索引（<code>book_bible.md</code>）所確立之 <strong>Clean-Room 潔淨室設計原則</strong>（借鑑 Palantir 與 IBM i2 營業秘密訴訟 2012–2016 教訓），採開放標準重建 Ontology 四位一體（Data、Logic、Actions、Security），不依賴任何商業專有程式碼。
+   - 實作方法論對應 Palantir 自 2023 年推行之 <strong>AIP Bootcamp（1–5 天真實資料原型建置）</strong> 與 Airbus Skywise、Walgreens 營運決策封閉迴路實務，並將規模壓縮為台灣中小企業可負擔之五日工作坊與五大物件上限紀律。</li>
+<li><strong>2025–2026 台灣法規與主權 AI 依據</strong>
+   - <strong>《人工智慧基本法》</strong>（2025 年 12 月 23 日三讀、2026 年 1 月 16 日施行）：以 <code>PolicyGate</code> 強制人類實質覆核（<code>is_human_verified=True</code>）落實「人類自主」與「問責」，並以工單引用 <code>[SRC:WO-...]</code> 落實「透明與可解釋」。
+   - <strong>《資通安全管理法》大修</strong>（2025 年 9 月公布，數位部資安署主管，重大事件未通報最高罰鍰 1,000 萬元）與 <strong>《個人資料保護法》修正及 PDPC 共通版安維辦法</strong>：以地端 Ollama / <strong>TAIDE</strong>（國科會主導研發繁體中文主權模型）避免機密出廠，並內建不可竄改稽核軌跡支援事故通報留存紀錄。</li>
+<li><strong>資訊科學與資安標準依據</strong>
+   - <strong>資料工程與圖譜推理</strong>：SQL <code>WITH RECURSIVE</code> 有向無環圖（DAG）物料展開、Event Sourcing 事件溯源狀態機、以及結合結構化設備實體邊界的 GraphRAG 防幻覺引用驗證（Provenance Tracking）。
+   - <strong>資安與不可變儲存</strong>：NIST SP 800-207 零信任架構（Zero Trust Architecture）、AES-256-CBC（PBKDF2-HMAC-SHA256）離線加密、SHA-256 Hash-Chain 雜湊鏈驗真，以及 S3 Object Lock（WORM）防勒索病毒備份標準。</li>
+</ol></article>
+</main>
+<footer class="bf">《打造台灣版 Palantir》書稿 · 潔淨室公開資料整理 · 進度只存在這台裝置</footer>
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+<script type="module">
+import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs";
+mermaid.initialize({ startOnLoad: true, theme: "dark", securityLevel: "strict" });
+</script>
+<script src="book.js"></script>
+</body></html>

@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lab 01（共同篇）：從零建置台灣版 Palantir 核心引擎｜台灣版 Palantir 自學地圖</title>
+<link rel="stylesheet" href="book.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+</head><body data-slug="lab01" data-kind="lab">
+<header class="bh"><a class="back" href="../index.html#/track/common">← 回到共同篇</a><span class="bt">Lab 01</span></header>
+<main class="doc">
+<aside class="toc"><div class="toch">本篇段落</div><ol><li><a href="#s-2c38b364">核心架構總覽</a></li><li><a href="#s-8a15434b">Step 0：環境檢查與潔淨室工作區初始化</a></li><li><a href="#s-f8476866">Step 1：建置 Lakehouse 基礎與時間旅行快照架構</a></li><li><a href="#s-554cad7e">Step 2：註冊本體論語意契約與 OSDK 強型別介面</a></li><li><a href="#s-fa1895a6">Step 3：實作受控寫回狀態機與 SHA-256 Hash-Chain 不可竄改稽核</a></li><li><a href="#s-506bcc30">Step 4：部署 OPA Rego ABAC 與目的限制閘道</a></li><li><a href="#s-9dc1dc28">Step 5：Scenario 反事實沙盒、地端 TAIDE／Ollama 接入與 AI Evals 評測</a></li><li><a href="#s-97340476">Step 6：執行端到端自動化驗收與常見問題排除表</a></li><li><a href="#s-72a22162">本實作手冊科學驗證與安全合規依據</a></li></ol><button id="markRead" class="primary">標記讀完 +20 XP</button></aside>
+<article><h1 id="s-2c82bcdc">Lab 01（共同篇）：從零建置台灣版 Palantir 核心引擎</h1>
+<blockquote>
+<p><strong>實作定位</strong>：全書技術實戰共同基石（對應第 1 至Ch06、附錄 B）<br />
+<strong>預估實作時間</strong>：90 至 120 分鐘<br />
+<strong>設計原則</strong>：潔淨室（Clean-Room）開源架構 × Python 3.10+ 零外部相依立即可跑 × 生產級五層堆疊一對一對應</p>
+</blockquote>
+<p>本實作手冊帶領讀者從零建置台灣自主本體論（Ontology）核心引擎，完整貫通<strong>物件／關聯／動作語意契約（OSDK 原型）</strong>、<strong>Event Sourcing 狀態庫與版本快照</strong>、<strong>受控寫回狀態機（HITL）</strong>、<strong>SHA-256 Hash-Chain 不可竄改稽核黑盒子</strong>、<strong>OPA Rego 屬性基礎存取控制（ABAC）與目的限制閘道</strong>，以及<strong>Scenario 反事實沙盒與 AI 事實引用評測（AI Evals）</strong>。本手冊提供兩種執行軌道：讀者可先以僅依賴 Python 標準函式庫的單機可執行核心套件（<code>starter-kit/common_core</code>）完成全套端到端驗證，再逐層對照附錄 B 的正式生產環境元件（Apache Iceberg、MinIO、PostgreSQL、OPA 伺服器與地端 TAIDE／Ollama 模型）。</p>
+<hr />
+<h2 id="s-2c38b364">核心架構總覽</h2>
+<p>下圖呈現 Lab 01 共同核心引擎的控制流與資料隔離邊界。所有 AI 推論與沙盒模擬皆被限制於唯讀與記憶體隔離層，任何對正式營運狀態的變更，必須通過「人類實質覆核狀態機」與「OPA Rego 策略閘道」雙重驗證，並同步寫入 SHA-256 雜湊鏈稽核日誌。</p>
+<pre class="mermaid">flowchart TD
+    L1[&quot;第一層：Lakehouse 與狀態庫 (SQLite Event Sourcing / Iceberg Snapshot)&quot;]
+    L2[&quot;第二層：本體論語意契約 (ObjectType / LinkType / ActionType 與 OSDK 介面)&quot;]
+    SBOX[&quot;Scenario 反事實沙盒 (copy.deepcopy 隔離記憶體推演)&quot;]
+    AI[&quot;第三層：地端 TAIDE / Ollama 代理 (透過 MCP 唯讀與提案邊界)&quot;]
+    EVAL[&quot;AI Evals 事實引用檢查器 ([SRC:id] 憑據與數字幻覺阻斷)&quot;]
+    SM[&quot;受控寫回狀態機 (PROPOSED -&gt; REVIEWED -&gt; APPROVED -&gt; EXECUTED)&quot;]
+    OPA[&quot;第四層：OPA Rego / PolicyGate (ABAC、目的限制與 HITL 檢查)&quot;]
+    AUDIT[&quot;不可竄改稽核黑盒子 (SHA-256 Hash-Chain / S3 WORM)&quot;]
+
+    L1 --&gt;|&quot;版本化物件快照&quot;| L2
+    L2 --&gt;|&quot;隔離複製快照&quot;| SBOX
+    L2 --&gt;|&quot;唯讀契約與物件資料&quot;| AI
+    SBOX --&gt;|&quot;What-If 評估結果&quot;| AI
+    AI --&gt;|&quot;輸出摘要&quot;| EVAL
+    AI --&gt;|&quot;提出變更請求 (PROPOSED)&quot;| SM
+    SM --&gt;|&quot;已完成 REVIEWED 與 APPROVED&quot;| OPA
+    OPA --&gt;|&quot;ALLOW 放行寫回&quot;| L1
+    OPA --&gt;|&quot;DENY 阻斷記錄&quot;| AUDIT
+    L1 --&gt;|&quot;每次異動寫入雜湊鏈&quot;| AUDIT
+    SM --&gt;|&quot;每次狀態轉移寫入雜湊鏈&quot;| AUDIT
+</pre>
+
+<hr />
+<h2 id="s-8a15434b">Step 0：環境檢查與潔淨室工作區初始化</h2>
+<h3 id="s-ef0709ec">操作目的</h3>
+<p>驗證本機開發環境是否具備執行共同核心套件與檢驗結構化設定檔所需工具，並確認工作區遵循<strong>潔淨室（Clean-Room）設計邊界</strong>——所有核心原語皆基於 W3C、JSON Schema、CNCF OPA 等公開開放標準自主實作，不依賴亦不逆向工程任何商業專有軟體。</p>
+<h3 id="s-f552c7dc">前置條件</h3>
+<ul>
+<li>作業系統：macOS、Linux（Ubuntu 22.04+ / RHEL 9+）或 Windows WSL2。</li>
+<li>已取得本書範例套件目錄 <code>/Users/wuruiqing/Documents/47./taiwan-palantir-book</code>。</li>
+<li><strong>必要工具</strong>：<code>Python 3.10+</code>、<code>sqlite3</code> CLI、<code>jq</code>、<code>Docker</code>（若僅執行單機 Python 核心引擎測試，僅需 <code>Python 3.10+</code>；<code>Docker</code> 用於對接附錄 B 範本 4 正式容器群）。</li>
+<li><strong>選配工具</strong>：<code>opa</code>（Open Policy Agent CLI，用於獨立評估 <code>.rego</code> 規則）與 <code>duckdb</code>（用於本地直接查詢 Parquet／Iceberg 表）。</li>
+</ul>
+<h3 id="s-1d6df635">逐步執行指令／程式碼</h3>
+<p>請開啟終端機切換至本書專案根目錄，執行環境與檔案完整性檢查：</p>
+<pre><code class="language-bash">cd /Users/wuruiqing/Documents/47./taiwan-palantir-book
+
+# 1. 檢查必要工具版本
+python3 --version
+sqlite3 --version
+jq --version
+docker --version
+
+# 2. 檢查選配工具（若未安裝不影響 Python 核心實測）
+which opa duckdb ollama || true
+
+# 3. 驗證 Lab 01 核心檔案與附錄設定範本是否存在
+ls -lh starter-kit/common_core/ontology_engine.py \
+       starter-kit/common_core/policy_rules.rego \
+       starter-kit/common_core/run_common_demo.py \
+       appendix/appendix_b_開源架構參考設定範本.md
+</code></pre>
+<h3 id="s-772b309d">經本機實測之預期輸出</h3>
+<pre><code class="language-text">Python 3.10.0
+3.54.0 2026-04-09 12:25:13 8fa8248e303219400c646a885e36dfc52eae33d83f4412e3f369b2be5373aapl (64-bit)
+jq-1.7.1-apple
+Docker version 28.3.2, build 578ccf6
+opa not found
+duckdb not found
+/usr/local/bin/ollama
+-rw-r--r--@ 1 wuruiqing  staff    16K 12 12 08:16 starter-kit/common_core/ontology_engine.py
+-rw-r--r--@ 1 wuruiqing  staff   1.6K 12 12 08:16 starter-kit/common_core/policy_rules.rego
+-rw-r--r--@ 1 wuruiqing  staff   7.1K 12 12 08:16 starter-kit/common_core/run_common_demo.py
+-rw-r--r--@ 1 wuruiqing  staff    18K 12 12 07:50 appendix/appendix_b_開源架構參考設定範本.md
+</code></pre>
+<h3 id="s-dcd37229">驗收檢核點（Checkpoint）</h3>
+<ul>
+<li>[ ] <code>python3 --version</code> 顯示為 <code>3.10.0</code> 或以上版本（因核心引擎使用 <code>from __future__ import annotations</code> 與新型態標註語法）。</li>
+<li>[ ] <code>starter-kit/common_core/</code> 目錄下三個核心檔案（<code>ontology_engine.py</code>、<code>policy_rules.rego</code>、<code>run_common_demo.py</code>）皆存在且非空。</li>
+<li>[ ] 確認環境未混入任何外部商業閉源 SDK，符合潔淨室開發規範。</li>
+</ul>
+<h3 id="s-8093f496">常見排錯（Troubleshooting）</h3>
+<ul>
+<li><strong>症狀：<code>python3: command not found</code> 或版本低於 3.10</strong><br />
+  解法：macOS 使用者可透過 <code>brew install python@3.11</code> 安裝並檢查 <code>PATH</code>；Linux（Ubuntu）請執行 <code>sudo apt update &amp;&amp; sudo apt install -y python3.11</code>。</li>
+<li><strong>症狀：<code>opa not found</code> 或 <code>duckdb not found</code></strong><br />
+  解法：此二項為選配工具。本機若尚未安裝 <code>opa</code>，Step 4 將由 <code>ontology_engine.py</code> 內建與 <code>policy_rules.rego</code> 語意一對一對齊的 <code>PolicyGate</code> 執行策略判斷；若需安裝 <code>opa</code>，macOS 可執行 <code>brew install opa</code>。</li>
+</ul>
+<hr />
+<h2 id="s-f8476866">Step 1：建置 Lakehouse 基礎與時間旅行快照架構</h2>
+<h3 id="s-ef0709ec_1">操作目的</h3>
+<p>理解如何將正式生產環境的五層第一層底座（<strong>MinIO ＋ Apache Iceberg ＋ Project Nessie／Apache Polaris ＋ DuckDB</strong>）無縫對齊至本機單檔可跑狀態庫（SQLite <code>objects</code> 版本快照表與 <code>audit_log</code> 不可變事件流），掌握 <strong>ACID 快照</strong> 與 <strong>Event Sourcing（事件溯源）</strong> 的實作本質。</p>
+<h3 id="s-f552c7dc_1">前置條件</h3>
+<ul>
+<li>已完成 Step 0 環境檢查。</li>
+<li>已檢視 <code>appendix/appendix_b_開源架構參考設定範本.md</code> 之範本 4（<code>docker-compose.yml</code>）與 <code>starter-kit/common_core/ontology_engine.py</code>。</li>
+</ul>
+<h3 id="s-1d6df635_1">逐步執行指令／程式碼</h3>
+<p>在正式企業或政府環境中，附錄 B 範本 4 透過 <code>minio-lakehouse</code>（底層 S3 物件儲存與 WORM 防竄改鎖定）、<code>duckdb-iceberg-engine</code>（向量化查詢與 Apache Iceberg 快照目錄）及 <code>postgres-ontology</code>（交易性本體論狀態庫）分工協作；若搭配 Apache Polaris 或 Project Nessie，更可在不複製 Parquet 實體檔案的情況下開啟資料實驗分支（Zero-Copy Branching）。</p>
+<p>為了讓讀者在無須啟動重型叢集的情況下驗證相同語意，潔淨室引擎 <code>OntologyEngine</code> 以 SQLite 建立三張核心表（<code>objects</code>、<code>links</code>、<code>action_requests</code>）搭配 <code>audit_log</code> 事件鏈。每次呼叫 <code>upsert_object()</code> 時，<code>objects.version</code> 會自動遞增，並將完整快照參數寫入 <code>audit_log</code>（等同事件溯源日誌）。</p>
+<p>請執行以下單行 Python 指令，實測物件版本演進與事件快照寫入：</p>
+<pre><code class="language-bash">python3 -c '
+import sys
+sys.path.insert(0, &quot;starter-kit/common_core&quot;)
+from ontology_engine import OntologyEngine, ObjectType
+
+eng = OntologyEngine(&quot;:memory:&quot;)
+eng.register_object_type(
+    ObjectType(&quot;WaferLot&quot;, &quot;晶圓批號&quot;, &quot;lot_id&quot;, &quot;SENSITIVE&quot;,
+               [&quot;fab_scheduling&quot;, &quot;quality_audit&quot;],
+               [&quot;lot_id&quot;, &quot;fab_line&quot;, &quot;yield_pct&quot;, &quot;status&quot;])
+)
+eng.upsert_object(&quot;WaferLot&quot;, &quot;LOT-2026-A01&quot;,
+                  {&quot;lot_id&quot;: &quot;LOT-2026-A01&quot;, &quot;fab_line&quot;: &quot;FAB-12A&quot;, &quot;yield_pct&quot;: 94, &quot;status&quot;: &quot;RUNNING&quot;},
+                  actor_id=&quot;mes_sync&quot;)
+v1 = eng.get_object(&quot;WaferLot&quot;, &quot;LOT-2026-A01&quot;)
+
+eng.upsert_object(&quot;WaferLot&quot;, &quot;LOT-2026-A01&quot;,
+                  {&quot;lot_id&quot;: &quot;LOT-2026-A01&quot;, &quot;fab_line&quot;: &quot;FAB-12A&quot;, &quot;yield_pct&quot;: 95, &quot;status&quot;: &quot;RUNNING&quot;},
+                  actor_id=&quot;mes_sync&quot;)
+v2 = eng.get_object(&quot;WaferLot&quot;, &quot;LOT-2026-A01&quot;)
+
+print(&quot;v1:&quot;, v1[&quot;_version&quot;], &quot;yield:&quot;, v1[&quot;yield_pct&quot;])
+print(&quot;v2:&quot;, v2[&quot;_version&quot;], &quot;yield:&quot;, v2[&quot;yield_pct&quot;])
+print(&quot;audit_count:&quot;, eng.conn.execute(&quot;SELECT COUNT(*) FROM audit_log&quot;).fetchone()[0])
+'
+</code></pre>
+<p>若讀者希望於本機實際啟動正式容器底座，可將附錄 B 範本 4 存為 <code>docker-compose.yml</code> 並於設定 <code>.env</code> 後執行：</p>
+<pre><code class="language-bash"># 選配正式環境驗證：僅檢查 Compose 設定語法（不實際佔用本機通訊埠）
+# docker compose config -q
+</code></pre>
+<h3 id="s-772b309d_1">經本機實測之預期輸出</h3>
+<pre><code class="language-text">v1: 1 yield: 94
+v2: 2 yield: 95
+audit_count: 2
+</code></pre>
+<h3 id="s-dcd37229_1">驗收檢核點（Checkpoint）</h3>
+<ul>
+<li>[ ] <code>LOT-2026-A01</code> 首次寫入後 <code>_version</code> 為 <code>1</code>，第二次更新後自動遞增為 <code>2</code>。</li>
+<li>[ ] <code>audit_log</code> 資料表累計 <code>2</code> 筆不可變異動紀錄，保留每次更新前後的完整屬性快照（<code>data</code> 與 <code>version</code>），對應 Apache Iceberg 的快照時間旅行追蹤能力。</li>
+</ul>
+<h3 id="s-8093f496_1">常見排錯（Troubleshooting）</h3>
+<ul>
+<li><strong>症狀：正式環境對接 <code>docker-compose.yml</code> 啟動 MinIO 或 PostgreSQL 失敗</strong><br />
+  解法：檢查附錄 B 範本 4 中 <code>${PG_PASSWORD:?請於 .env 設定資料庫密碼}` 與 `${MINIO_USER}</code> 是否已寫入 <code>.env</code> 檔案；另確認本機 <code>9000</code>、<code>9001</code>、<code>8181</code>、<code>11434</code> 通訊埠未被其他服務佔用。</li>
+<li><strong>症狀：改用實體 SQLite 檔案（例如 <code>OntologyEngine("core.db")</code>）重複測試時資料殘留</strong><br />
+  解法：SQLite 檔案會持久化儲存狀態；若要重置潔淨測試狀態，刪除該 <code>.db</code> 檔案後重新執行即可。</li>
+</ul>
+<hr />
+<h2 id="s-554cad7e">Step 2：註冊本體論語意契約與 OSDK 強型別介面</h2>
+<h3 id="s-ef0709ec_2">操作目的</h3>
+<p>對照附錄 B 範本 1 的 <code>ontology-contract.schema.json</code>（JSON Schema Draft 2020-12）與 <code>ontology_engine.py</code> 的強型別類別定義，學習如何將原始異質資料表映射為具備安全標記的語意物件（<code>ObjectType</code>）、實體關聯（<code>LinkType</code>）與受控動作（<code>ActionType</code>），並驗證 Schema 契約強制檢核機制。</p>
+<h3 id="s-f552c7dc_2">前置條件</h3>
+<ul>
+<li>理解物件導向資料模型與安全標記（Security Markings）四級分類：<code>PUBLIC</code>、<code>INTERNAL</code>、<code>SENSITIVE</code>、<code>RESTRICTED</code>。</li>
+</ul>
+<h3 id="s-1d6df635_2">逐步執行指令／程式碼</h3>
+<p>附錄 B 範本 1 定義了跨組織標準契約 <code>ontology-contract.schema.json</code>，將本體論拆解為 <code>objectTypes</code>、<code>linkTypes</code>、<code>actionTypes</code> 與共用的 <code>SecurityMarking</code>（含 <code>classification</code>、<code>custodianAgency</code>、<code>purposeCodes</code>、<code>piiLevel</code>）。在 <code>ontology_engine.py</code> 中，此契約直接具象化為 Python <code>@dataclass</code> 強型別介面，扮演台灣版 <strong>OSDK（Ontology SDK）</strong> 的核心原型：</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">JSON Schema 契約欄位（附錄 B）</th>
+<th style="text-align: left;"><code>ontology_engine.py</code> 類別與屬性</th>
+<th style="text-align: left;">工程治理意義</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><code>ObjectType.id</code> / <code>primaryKey</code></td>
+<td style="text-align: left;"><code>ObjectType.type_id</code> / <code>primary_key</code></td>
+<td style="text-align: left;">定義跨系統唯一主鍵與語意實體名稱</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>SecurityMarking.classification</code></td>
+<td style="text-align: left;"><code>ObjectType.classification</code></td>
+<td style="text-align: left;">強制綁定安全機敏分級（ABAC 檢查基準）</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>SecurityMarking.purposeCodes</code></td>
+<td style="text-align: left;"><code>ObjectType.allowed_purposes</code></td>
+<td style="text-align: left;">限制資料僅能用於經核准的法定或營運目的</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>ObjectType.properties</code>（<code>nullable: false</code>）</td>
+<td style="text-align: left;"><code>ObjectType.required_fields</code></td>
+<td style="text-align: left;">寫入前強制驗證必要欄位，防堵殘缺資料進庫</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>LinkType.cardinality</code></td>
+<td style="text-align: left;"><code>LinkType.cardinality</code></td>
+<td style="text-align: left;">規範 <code>ONE_TO_ONE</code>、<code>ONE_TO_MANY</code> 或 <code>MANY_TO_MANY</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>ActionType.requiresHumanReview</code></td>
+<td style="text-align: left;"><code>ActionType.requires_hitl</code></td>
+<td style="text-align: left;">標記高風險寫回是否強制經由人類在環（HITL）簽核</td>
+</tr>
+</tbody>
+</table>
+<p>請執行以下指令，註冊半導體晶圓批號 <code>WaferLot</code>、產線關聯 <code>ASSIGNED_TO_LINE</code> 與停機鎖批動作 <code>HOLD_WAFER_LOT</code>，並實測缺漏欄位時引擎如何主動攔截：</p>
+<pre><code class="language-bash">python3 -c '
+import sys
+sys.path.insert(0, &quot;starter-kit/common_core&quot;)
+from ontology_engine import OntologyEngine, ObjectType, LinkType, ActionType
+
+eng = OntologyEngine(&quot;:memory:&quot;)
+eng.register_object_type(
+    ObjectType(
+        type_id=&quot;WaferLot&quot;,
+        display_name=&quot;晶圓批號&quot;,
+        primary_key=&quot;lot_id&quot;,
+        classification=&quot;SENSITIVE&quot;,
+        allowed_purposes=[&quot;fab_scheduling&quot;, &quot;quality_audit&quot;],
+        required_fields=[&quot;lot_id&quot;, &quot;fab_line&quot;, &quot;yield_pct&quot;, &quot;status&quot;],
+    )
+)
+eng.register_link_type(LinkType(&quot;ASSIGNED_TO_LINE&quot;, &quot;WaferLot&quot;, &quot;FabLine&quot;, &quot;ONE_TO_MANY&quot;))
+eng.register_action_type(
+    ActionType(
+        action_id=&quot;HOLD_WAFER_LOT&quot;,
+        target_object_type=&quot;WaferLot&quot;,
+        requires_hitl=True,
+        allowed_roles=[&quot;yield_engineer&quot;, &quot;fab_director&quot;],
+        allowed_purposes=[&quot;quality_audit&quot;],
+    )
+)
+
+# 故意傳入缺少 fab_line / yield_pct / status 的殘缺物件，測試 Schema 防呆
+try:
+    eng.upsert_object(&quot;WaferLot&quot;, &quot;LOT-ERR&quot;, {&quot;lot_id&quot;: &quot;LOT-ERR&quot;})
+except ValueError as e:
+    print(&quot;Schema驗證攔截:&quot;, e)
+
+# 寫入符合契約之物件並建立實體關聯
+eng.upsert_object(
+    &quot;WaferLot&quot;, &quot;LOT-2026-B02&quot;,
+    {&quot;lot_id&quot;: &quot;LOT-2026-B02&quot;, &quot;fab_line&quot;: &quot;FAB-12B&quot;, &quot;yield_pct&quot;: 78, &quot;status&quot;: &quot;RUNNING&quot;},
+    actor_id=&quot;mes_sync&quot;,
+)
+eng.add_link(&quot;ASSIGNED_TO_LINE&quot;, &quot;WaferLot&quot;, &quot;LOT-2026-B02&quot;, &quot;FabLine&quot;, &quot;FAB-12B&quot;, {&quot;shift&quot;: &quot;DAY&quot;})
+
+print(&quot;已註冊物件:&quot;, list(eng.list_objects(&quot;WaferLot&quot;).keys()))
+print(&quot;已建立關聯筆數:&quot;, eng.conn.execute(&quot;SELECT COUNT(*) FROM links&quot;).fetchone()[0])
+'
+</code></pre>
+<h3 id="s-772b309d_2">經本機實測之預期輸出</h3>
+<pre><code class="language-text">Schema驗證攔截: 物件 WaferLot:LOT-ERR 缺少必要欄位: ['fab_line', 'yield_pct', 'status']
+已註冊物件: ['LOT-2026-B02']
+已建立關聯筆數: 1
+</code></pre>
+<h3 id="s-dcd37229_2">驗收檢核點（Checkpoint）</h3>
+<ul>
+<li>[ ] 殘缺物件 <code>LOT-ERR</code> 被 <code>upsert_object()</code> 拋出的 <code>ValueError</code> 即時擋下，未寫入資料庫。</li>
+<li>[ ] 完整物件 <code>LOT-2026-B02</code> 與 <code>ASSIGNED_TO_LINE</code> 關聯成功註冊，對應的 <code>ActionType</code>（<code>HOLD_WAFER_LOT</code>）亦已設定 <code>requires_hitl=True</code>。</li>
+</ul>
+<h3 id="s-8093f496_2">常見排錯（Troubleshooting）</h3>
+<ul>
+<li><strong>症狀：<code>ValueError: 未註冊之 ObjectType: WaferLot</code> 或 <code>未註冊之 LinkType</code></strong><br />
+  解法：必須在呼叫 <code>upsert_object()</code> 或 <code>add_link()</code> 之前，先呼叫 <code>register_object_type()</code> 與 <code>register_link_type()</code> 完成註冊；若以多支腳本共享 SQLite 檔案，每次啟動引擎實例時都需重新載入契約註冊。</li>
+<li><strong>症狀：對接正式 OSDK（TypeScript／Python）時欄位型別不符</strong><br />
+  解法：檢查 <code>ontology-contract.schema.json</code> 中 <code>PropertyDef.dataType</code> 列舉（僅允許 <code>string</code>、<code>integer</code>、<code>number</code>、<code>boolean</code>、<code>datetime</code>、<code>geojson</code>、<code>vector_embedding</code>）。</li>
+</ul>
+<hr />
+<h2 id="s-fa1895a6">Step 3：實作受控寫回狀態機與 SHA-256 Hash-Chain 不可竄改稽核</h2>
+<h3 id="s-ef0709ec_3">操作目的</h3>
+<p>消除「AI 或腳本直接下 <code>UPDATE</code> 修改營運資料庫」的風險，演練<strong>受控寫回狀態機（<code>PROPOSED -&gt; REVIEWED -&gt; APPROVED -&gt; EXECUTED</code>）</strong>，並驗證 <code>ImmutableAuditLog</code> 如何以 <strong>SHA-256 Hash-Chain</strong> 偵測事後資料庫竄改行為。</p>
+<h3 id="s-f552c7dc_3">前置條件</h3>
+<ul>
+<li>已完成 Step 2 契約註冊與物件寫入。</li>
+<li>理解密碼學雜湊鏈原理：每筆稽核紀錄皆將前筆紀錄的 <code>entry_hash</code> 納入計算（創世首筆 <code>prev_hash</code> 為 64 個 <code>0</code>），形成不可拆解的防竄改鏈條。</li>
+</ul>
+<h3 id="s-1d6df635_3">逐步執行指令／程式碼</h3>
+<p>在 <code>ontology_engine.py</code> 中，<code>OntologyEngine.VALID_TRANSITIONS</code> 嚴格限制狀態轉移路徑：
+- <code>PROPOSED</code> 僅能轉為 <code>REVIEWED</code> 或 <code>REJECTED</code>。
+- <code>REVIEWED</code> 僅能轉為 <code>APPROVED</code> 或 <code>REJECTED</code>。
+- <code>APPROVED</code> 僅能經由 <code>execute_action()</code> 通過策略閘道後轉為 <code>EXECUTED</code>（或 <code>REJECTED</code>）。</p>
+<p>同時，<code>ImmutableAuditLog._compute_hash()</code> 將 <code>event_id|timestamp|actor_id|action|target_key|payload_json|prev_hash</code> 拼接並進行 SHA-256 雜湊。正式環境可搭配 <strong>MinIO／S3 Object Lock（WORM）</strong> 存放離線副本，並以 <strong>Temporal</strong> 執行跨系統 Saga 補償交易。</p>
+<p>請執行以下指令，實測「跳階執行攔截」、「正常簽核」與「模擬 DBA 直接篡改 SQLite <code>seq=1</code> 被抓包」：</p>
+<pre><code class="language-bash">python3 -c '
+import sys
+sys.path.insert(0, &quot;starter-kit/common_core&quot;)
+from ontology_engine import OntologyEngine, ObjectType, ActionType
+
+eng = OntologyEngine(&quot;:memory:&quot;)
+eng.register_object_type(
+    ObjectType(&quot;WaferLot&quot;, &quot;晶圓批號&quot;, &quot;lot_id&quot;, &quot;SENSITIVE&quot;,
+               [&quot;quality_audit&quot;], [&quot;lot_id&quot;, &quot;fab_line&quot;, &quot;yield_pct&quot;, &quot;status&quot;])
+)
+eng.register_action_type(
+    ActionType(&quot;HOLD_WAFER_LOT&quot;, &quot;WaferLot&quot;, True, [&quot;fab_director&quot;], [&quot;quality_audit&quot;])
+)
+eng.upsert_object(&quot;WaferLot&quot;, &quot;LOT-2026-B02&quot;,
+                  {&quot;lot_id&quot;: &quot;LOT-2026-B02&quot;, &quot;fab_line&quot;: &quot;FAB-12B&quot;, &quot;yield_pct&quot;: 78, &quot;status&quot;: &quot;RUNNING&quot;},
+                  actor_id=&quot;mes_sync&quot;)
+
+# 1. AI 代理提出 Action 請求（狀態為 PROPOSED）
+req_id = eng.propose_action(&quot;HOLD_WAFER_LOT&quot;, &quot;WaferLot&quot;, &quot;LOT-2026-B02&quot;,
+                            {&quot;status&quot;: &quot;ON_HOLD&quot;}, &quot;taide_agent_v1&quot;, &quot;良率 78% 低於警戒線 85%&quot;)
+
+# 2. 測試跳過審查直接執行（應觸發非法狀態轉移錯誤）
+try:
+    eng.transition_action(req_id, &quot;EXECUTED&quot;, &quot;taide_agent_v1&quot;)
+except ValueError as e:
+    print(&quot;跳階攔截:&quot;, e)
+
+# 3. 依序完成複核與核准
+eng.transition_action(req_id, &quot;REVIEWED&quot;, &quot;qa_reviewer_chen&quot;)
+eng.transition_action(req_id, &quot;APPROVED&quot;, &quot;director_lin&quot;)
+print(&quot;簽核後驗證:&quot;, eng.audit.verify_chain())
+
+# 4. 模擬內部人員繞過引擎，直接竄改 SQLite 第一筆稽核紀錄
+eng.conn.execute(&quot;UPDATE audit_log SET payload_json = '\''{\&quot;tampered\&quot;:true}'\'' WHERE seq = 1&quot;)
+eng.conn.commit()
+print(&quot;竄改後驗證:&quot;, eng.audit.verify_chain())
+'
+</code></pre>
+<h3 id="s-772b309d_3">經本機實測之預期輸出</h3>
+<pre><code class="language-text">跳階攔截: 非法狀態轉移: PROPOSED -&gt; EXECUTED
+簽核後驗證: (True, 'VERIFIED: 共 4 筆稽核紀錄完整無竄改')
+竄改後驗證: (False, 'TAMPER_DETECTED at seq=1: SHA-256 雜湊值不符（內容遭事後竄改）')
+</code></pre>
+<h3 id="s-dcd37229_3">驗收檢核點（Checkpoint）</h3>
+<ul>
+<li>[ ] 跳過 <code>REVIEWED</code> 直接轉移至 <code>EXECUTED</code> 時，狀態機明確拋出 <code>非法狀態轉移: PROPOSED -&gt; EXECUTED</code>。</li>
+<li>[ ] 竄改前呼叫 <code>verify_chain()</code> 回傳 <code>VERIFIED: 共 4 筆稽核紀錄完整無竄改</code>。</li>
+<li>[ ] 事後修改 SQLite <code>seq=1</code> 之 <code>payload_json</code> 後，立即被 <code>verify_chain()</code> 精準定位並回報 <code>TAMPER_DETECTED at seq=1</code>。</li>
+</ul>
+<h3 id="s-8093f496_3">常見排錯（Troubleshooting）</h3>
+<ul>
+<li><strong>症狀：出現 <code>CHAIN_BROKEN at seq=N: prev_hash 不相符</code></strong><br />
+  解法：代表資料表有紀錄遭到 <code>DELETE</code> 刪除或人工 <code>INSERT</code> 插隊，導致上下筆 <code>prev_hash</code> 斷鏈；請比對外部 WORM 備份還原。</li>
+<li><strong>症狀：執行 <code>execute_action()</code> 時被拒絕並顯示 <code>狀態為 PROPOSED</code></strong><br />
+  解法：在進入策略閘道前，必須先透過 <code>transition_action()</code> 完成 <code>REVIEWED</code> 與 <code>APPROVED</code> 兩階段狀態推進。</li>
+</ul>
+<hr />
+<h2 id="s-506bcc30">Step 4：部署 OPA Rego ABAC 與目的限制閘道</h2>
+<h3 id="s-ef0709ec_4">操作目的</h3>
+<p>對照 <code>starter-kit/common_core/policy_rules.rego</code>（OPA v1.x 語法）與 <code>PolicyGate.evaluate()</code>，實地演練<strong>零信任預設拒絕（Default-Deny）</strong>、<strong>ABAC 機敏等級與角色檢核</strong>、<strong>《個人資料保護法》目的限制原則</strong>，以及<strong>《人工智慧基本法》人類自主與實質覆核（HITL）</strong>四大防線。</p>
+<h3 id="s-f552c7dc_4">前置條件</h3>
+<ul>
+<li>已檢視 <code>starter-kit/common_core/policy_rules.rego</code>（第 1–65 行）。</li>
+<li>若需於終端機執行選配的 <code>opa eval</code> 指令，請先確認本機已安裝 <code>opa</code> CLI。</li>
+</ul>
+<h3 id="s-1d6df635_4">逐步執行指令／程式碼</h3>
+<p>檢視 <code>policy_rules.rego</code> 的核心防線設計：
+1. <strong>ABAC 機敏等級與角色驗證</strong>（第 15–21 行）：請求者的 <code>clearance</code> 權重必須大於等於資源的 <code>classification</code>，且 <code>actor.role</code> 必須列於 <code>action.allowed_roles</code>。
+2. <strong>目的限制（Purpose Limitation）</strong>（第 24–27 行）：操作目的 <code>context.purpose</code> 必須同時存在於物件授權清單與動作授權清單中，落實《個人資料保護法》特定目的外利用禁止規範。
+3. <strong>人類在環（HITL）控制</strong>（第 30–38 行）：當 <code>requires_hitl</code> 為真時，強制要求 <code>is_human_verified == true</code> 且 <code>not input.context.ai_auto_commit</code>，直接落實 2026 年 1 月施行之《人工智慧基本法》人類自主與問責原則。</p>
+<p>以下於 Python 中對三種實戰情境進行驗證（AI 未覆核、目的越界 <code>marketing_analytics</code>、合法人工覆核）：</p>
+<pre><code class="language-bash">python3 -c '
+import sys
+sys.path.insert(0, &quot;starter-kit/common_core&quot;)
+from ontology_engine import ActionType, PolicyGate, PolicyRequest
+
+action_def = ActionType(
+    action_id=&quot;HOLD_WAFER_LOT&quot;,
+    target_object_type=&quot;WaferLot&quot;,
+    requires_hitl=True,
+    allowed_roles=[&quot;yield_engineer&quot;, &quot;fab_director&quot;],
+    allowed_purposes=[&quot;quality_audit&quot;],
+)
+
+# 情境 A：AI 代理企圖未經人類覆核直接寫回
+ok_a, msg_a = PolicyGate.evaluate(
+    PolicyRequest(&quot;taide_agent_v1&quot;, &quot;yield_engineer&quot;, &quot;SENSITIVE&quot;, &quot;quality_audit&quot;,
+                  &quot;HOLD_WAFER_LOT&quot;, &quot;SENSITIVE&quot;, [&quot;fab_scheduling&quot;, &quot;quality_audit&quot;],
+                  is_human_verified=False, ai_proposed=True),
+    action_def,
+)
+print(&quot;情境 A（AI 未覆核）-&gt;&quot;, ok_a, msg_a)
+
+# 情境 B：合格工程師但目的越界（marketing_analytics 未在合約授權清單）
+ok_b, msg_b = PolicyGate.evaluate(
+    PolicyRequest(&quot;eng_wang&quot;, &quot;yield_engineer&quot;, &quot;SENSITIVE&quot;, &quot;marketing_analytics&quot;,
+                  &quot;HOLD_WAFER_LOT&quot;, &quot;SENSITIVE&quot;, [&quot;fab_scheduling&quot;, &quot;quality_audit&quot;],
+                  is_human_verified=True),
+    action_def,
+)
+print(&quot;情境 B（目的越界）-&gt;&quot;, ok_b, msg_b)
+
+# 情境 C：廠長完成實質人工覆核且目的合法
+ok_c, msg_c = PolicyGate.evaluate(
+    PolicyRequest(&quot;director_lin&quot;, &quot;fab_director&quot;, &quot;SENSITIVE&quot;, &quot;quality_audit&quot;,
+                  &quot;HOLD_WAFER_LOT&quot;, &quot;SENSITIVE&quot;, [&quot;fab_scheduling&quot;, &quot;quality_audit&quot;],
+                  is_human_verified=True),
+    action_def,
+)
+print(&quot;情境 C（合法放行）-&gt;&quot;, ok_c, msg_c)
+'
+</code></pre>
+<p><strong>選配實作：使用本機 <code>opa eval</code> 直接評估 <code>policy_rules.rego</code></strong><br />
+若您的環境已安裝 <code>opa</code> CLI（本範例示範目的越界情境之標準 <code>opa eval</code> 呼叫語法；本機尚未安裝 <code>opa</code> 者可跳過此指令，其語意已由上方 <code>PolicyGate</code> 等價驗證）：</p>
+<pre><code class="language-bash">opa eval -I -d starter-kit/common_core/policy_rules.rego \
+  &quot;data.tw.palantir.ontology.authz&quot; &lt;&lt; 'EOF'
+{
+  &quot;actor&quot;: {&quot;role&quot;: &quot;yield_engineer&quot;, &quot;clearance&quot;: &quot;SENSITIVE&quot;},
+  &quot;resource&quot;: {&quot;classification&quot;: &quot;SENSITIVE&quot;, &quot;allowed_purposes&quot;: [&quot;fab_scheduling&quot;, &quot;quality_audit&quot;]},
+  &quot;action&quot;: {&quot;allowed_roles&quot;: [&quot;yield_engineer&quot;, &quot;fab_director&quot;], &quot;allowed_purposes&quot;: [&quot;quality_audit&quot;], &quot;requires_hitl&quot;: true},
+  &quot;context&quot;: {&quot;purpose&quot;: &quot;marketing_analytics&quot;, &quot;is_human_verified&quot;: true, &quot;ai_auto_commit&quot;: false}
+}
+EOF
+</code></pre>
+<h3 id="s-772b309d_4">經本機實測之預期輸出</h3>
+<p>Python <code>PolicyGate</code> 本機實測輸出如下：</p>
+<pre><code class="language-text">情境 A（AI 未覆核）-&gt; False DENY: 違反《人工智慧基本法》人類自主原則，受控寫回必須完成實質人工覆核
+情境 B（目的越界）-&gt; False DENY: 違反目的限制（Purpose 'marketing_analytics' 未獲本體論契約授權）
+情境 C（合法放行）-&gt; True ALLOW: 通過 ABAC 權限、目的限制與 HITL 策略檢查
+</code></pre>
+<p><em>(附註：若於已安裝 <code>opa</code> 的環境執行上述選配 <code>opa eval</code> 指令，輸出結果中 <code>allow</code> 將回傳 <code>false</code>，且 <code>deny_reasons</code> 集合會包含 <code>"目的 'marketing_analytics' 超出法定授權範圍"</code>。)</em></p>
+<h3 id="s-dcd37229_4">驗收檢核點（Checkpoint）</h3>
+<ul>
+<li>[ ] <code>ai_proposed=True</code> 且 <code>is_human_verified=False</code> 之請求必定遭到阻斷。</li>
+<li>[ ] 使用 <code>marketing_analytics</code> 目的進行寫回時，即使角色為 <code>yield_engineer</code> 且已人工覆核，仍因違反目的限制遭拒。</li>
+<li>[ ] 唯有同時滿足 <code>clearance &gt;= SENSITIVE</code>、角色授權、法定目的 <code>quality_audit</code> 與 <code>is_human_verified=True</code> 時，才回傳 <code>ALLOW</code>。</li>
+</ul>
+<h3 id="s-8093f496_4">常見排錯（Troubleshooting）</h3>
+<ul>
+<li><strong>症狀：執行 <code>opa eval</code> 出現 <code>rego_parse_error: unexpected keyword</code> 或 <code>if</code> 語法錯誤</strong><br />
+  解法：<code>policy_rules.rego</code> 採用 OPA v1.x 標準語法（頂部宣告 <code>import rego.v1</code>）。若您的 <code>opa</code> 版本為 <code>0.x</code> 舊版，請升級至 OPA 1.0+，或依舊版規定加上 <code>--v1-compatible</code> 參數。</li>
+<li><strong>症狀：本機無 <code>opa</code> 時如何與正式環境 OPA 伺服器對接</strong><br />
+  解法：正式環境請依附錄 B 範本 4 啟動 <code>openpolicyagent/opa:1.0.0-static</code> 容器，並將 <code>PolicyGate.evaluate()</code> 改為向 <code>http://127.0.0.1:8181/v1/data/tw/palantir/ontology/authz</code> 發送 HTTP POST 請求。</li>
+</ul>
+<hr />
+<h2 id="s-9dc1dc28">Step 5：Scenario 反事實沙盒、地端 TAIDE／Ollama 接入與 AI Evals 評測</h2>
+<h3 id="s-ef0709ec_5">操作目的</h3>
+<p>在不汙染正式資料庫的前提下，建立記憶體內隔離的 <strong>Scenario 反事實推演沙盒</strong>；說明如何將台灣主權大模型 <strong>TAIDE（Ollama 地端部署）</strong> 透過 <strong>MCP（Model Context Protocol）</strong> 唯讀工具邊界接入引擎；並使用 <code>run_ai_grounding_eval()</code> 自動偵測 LLM 輸出的無憑據數字幻覺。</p>
+<h3 id="s-f552c7dc_5">前置條件</h3>
+<ul>
+<li>已了解 <code>OntologyEngine.create_scenario_sandbox()</code> 與 <code>run_common_demo.py</code> 中 <code>run_ai_grounding_eval()</code> 之實作邏輯。</li>
+<li>若需實測本地推論模型，需已安裝 <code>ollama</code>（參照附錄 B 範本 4 預設監聽 <code>127.0.0.1:11434</code>）。</li>
+</ul>
+<h3 id="s-1d6df635_5">逐步執行指令／程式碼</h3>
+<h4 id="s-17b6f1ab">5.1 執行 Scenario 反事實沙盒與 AI 事實引用評測</h4>
+<p>在半導體良率異常處置中，工程師需要評估「若將低良率批號 <code>LOT-2026-B02</code> 停機檢測，剩餘活躍批號平均良率會如何變化」，但推演過程絕對不能更改正式 MES 狀態。<code>create_scenario_sandbox()</code> 透過 <code>copy.deepcopy</code> 產生隔離快照供推演使用；而 <code>run_ai_grounding_eval()</code> 則強制要求 AI 摘要必須標註 <code>[SRC:物件ID]</code> 憑據，並比對摘要中的所有整數是否皆真實存在於引用來源物件中。</p>
+<p>請執行以下端到端驗證腳本中的沙盒與 Evals 核心邏輯：</p>
+<pre><code class="language-bash">python3 -c '
+import sys
+sys.path.insert(0, &quot;starter-kit/common_core&quot;)
+from ontology_engine import OntologyEngine, ObjectType
+from run_common_demo import run_ai_grounding_eval
+
+eng = OntologyEngine(&quot;:memory:&quot;)
+eng.register_object_type(
+    ObjectType(&quot;WaferLot&quot;, &quot;晶圓批號&quot;, &quot;lot_id&quot;, &quot;SENSITIVE&quot;,
+               [&quot;fab_scheduling&quot;, &quot;quality_audit&quot;],
+               [&quot;lot_id&quot;, &quot;fab_line&quot;, &quot;yield_pct&quot;, &quot;status&quot;])
+)
+eng.upsert_object(&quot;WaferLot&quot;, &quot;LOT-2026-A01&quot;, {&quot;lot_id&quot;: &quot;LOT-2026-A01&quot;, &quot;fab_line&quot;: &quot;FAB-12A&quot;, &quot;yield_pct&quot;: 94, &quot;status&quot;: &quot;RUNNING&quot;})
+eng.upsert_object(&quot;WaferLot&quot;, &quot;LOT-2026-B02&quot;, {&quot;lot_id&quot;: &quot;LOT-2026-B02&quot;, &quot;fab_line&quot;: &quot;FAB-12B&quot;, &quot;yield_pct&quot;: 78, &quot;status&quot;: &quot;RUNNING&quot;})
+
+# 1. Scenario 反事實沙盒推演
+sandbox = eng.create_scenario_sandbox(&quot;WaferLot&quot;)
+sandbox.apply_virtual_patch(&quot;LOT-2026-B02&quot;, {&quot;status&quot;: &quot;HOLD_SIMULATED&quot;})
+sim = sandbox.evaluate(lambda objs: {
+    &quot;active_lots&quot;: [k for k, v in objs.items() if v[&quot;status&quot;] == &quot;RUNNING&quot;],
+    &quot;active_avg_yield&quot;: sum(v[&quot;yield_pct&quot;] for v in objs.values() if v[&quot;status&quot;] == &quot;RUNNING&quot;) / max(1, sum(1 for v in objs.values() if v[&quot;status&quot;] == &quot;RUNNING&quot;))
+})
+print(&quot;正式庫 B02 狀態:&quot;, eng.get_object(&quot;WaferLot&quot;, &quot;LOT-2026-B02&quot;)[&quot;status&quot;])
+print(&quot;沙盒模擬結果:&quot;, sim)
+
+# 2. AI Evals 評測（對照合格摘要 vs. 虛構幻覺摘要）
+lots = eng.list_objects(&quot;WaferLot&quot;)
+good = &quot;批號 [SRC:LOT-2026-B02] 良率為 78%，已變更狀態；[SRC:LOT-2026-A01] 良率 94% 維持運作。&quot;
+bad = &quot;批號 [SRC:LOT-9999] 良率跌至 42%，建議全廠停機。&quot;
+print(&quot;合格摘要評測:&quot;, run_ai_grounding_eval(good, lots))
+print(&quot;幻覺摘要評測:&quot;, run_ai_grounding_eval(bad, lots))
+'
+</code></pre>
+<h4 id="s-3edd75c2">5.2 地端 TAIDE／Ollama 接入與 MCP Tool 邊界設計</h4>
+<p>在正式部署中，應對照附錄 B 範本 4 啟動地端推論服務（<code>local-taide-llm</code> 綁定於 <code>127.0.0.1:11434</code>，模型設定為 <code>taide-8b-local</code>），絕不將機敏廠務或政務資料傳送至未經核准的境外公有雲模型：</p>
+<pre><code class="language-bash"># 選配：若已匯入 TAIDE GGUF 至本機 Ollama，可檢查清單與端點連通性
+# ollama list
+# curl -s http://127.0.0.1:11434/api/tags | jq '.models[].name'
+</code></pre>
+<p>接入時須透過 <strong>MCP Tool 邊界</strong> 嚴格鎖死代理權限：
+1. <strong>唯讀工具（<code>get_wafer_lot</code>、<code>run_scenario_what_if</code>）</strong>：僅回傳經 OPA 欄位遮罩後之 JSON 物件與沙盒推演數值。
+2. <strong>提案工具（<code>propose_hold_wafer_lot</code>）</strong>：僅允許呼叫 <code>engine.propose_action()</code> 寫入 <code>PROPOSED</code> 佇列，AI 代理在系統架構上<strong>不具備</strong>呼叫 <code>transition_action(..., "APPROVED")</code> 或直接寫入 SQLite／PostgreSQL 之權限，必須經由 <code>run_ai_grounding_eval()</code> 檢查通過後再呈交人類簽核。</p>
+<h3 id="s-772b309d_5">經本機實測之預期輸出</h3>
+<pre><code class="language-text">正式庫 B02 狀態: RUNNING
+沙盒模擬結果: {'active_lots': ['LOT-2026-A01'], 'active_avg_yield': 94.0}
+合格摘要評測: {'passed': True, 'valid_citations': ['LOT-2026-B02', 'LOT-2026-A01'], 'invalid_citations': [], 'ungrounded_numbers': []}
+幻覺摘要評測: {'passed': False, 'valid_citations': [], 'invalid_citations': ['LOT-9999'], 'ungrounded_numbers': ['42', '9999']}
+</code></pre>
+<h3 id="s-dcd37229_5">驗收檢核點（Checkpoint）</h3>
+<ul>
+<li>[ ] 沙盒推演將 <code>LOT-2026-B02</code> 設為 <code>HOLD_SIMULATED</code> 後，正式庫中的 <code>LOT-2026-B02</code> 狀態依然保持 <code>RUNNING</code>。</li>
+<li>[ ] <code>good</code> 摘要通過評測（<code>passed=True</code>），<code>invalid_citations</code> 與 <code>ungrounded_numbers</code> 皆為空陣列。</li>
+<li>[ ] <code>bad</code> 摘要準確揪出偽造物件編號 <code>LOT-9999</code> 與未曾出現於來源資料的數字 <code>42</code>、<code>9999</code>。</li>
+</ul>
+<h3 id="s-8093f496_5">常見排錯（Troubleshooting）</h3>
+<ul>
+<li><strong>症狀：摘要明明有寫 <code>[SRC:LOT-2026-B02]</code>，為何 <code>ungrounded_numbers</code> 仍誤判小數或百分比符號旁數字</strong><br />
+  解法：<code>run_common_demo.py</code> 的教學版正則表達式為 <code>re.findall(r"\b\d+\b", ...)</code>，用於擷取獨立整數 token；實務若需比對浮點數（如 <code>94.5</code>）或日期字串，請擴充正則式並在 <code>source_objects</code> 欄位中保留完整數值字串。</li>
+<li><strong>症狀：本機啟動 <code>ollama</code> 後連線被拒（<code>Connection refused</code>）</strong><br />
+  解法：確認 <code>ollama serve</code> 背景服務已啟動，且檢查環境變數 <code>OLLAMA_HOST</code> 是否綁定於 <code>127.0.0.1:11434</code>。</li>
+</ul>
+<hr />
+<h2 id="s-97340476">Step 6：執行端到端自動化驗收與常見問題排除表</h2>
+<h3 id="s-ef0709ec_6">操作目的</h3>
+<p>執行隨書附帶的端到端自動化整合腳本 <code>run_common_demo.py</code>，一次性驗收 Step 1 至 Step 5 所有模組串接成果，並對照全書實測基準紀錄 <code>lab_verified_outputs.txt</code> 完成總結檢核。</p>
+<h3 id="s-f552c7dc_6">前置條件</h3>
+<ul>
+<li>已完成 Step 0 至 Step 5 之概念與單元驗證。</li>
+<li>位於 <code>/Users/wuruiqing/Documents/47./taiwan-palantir-book</code> 根目錄。</li>
+</ul>
+<h3 id="s-1d6df635_6">逐步執行指令／程式碼</h3>
+<p>執行共同篇完整端到端測試腳本（亦可選擇執行 <code>starter-kit/run_all_tests.py</code> 一次驗證全書 7 支實測模組）：</p>
+<pre><code class="language-bash">cd /Users/wuruiqing/Documents/47./taiwan-palantir-book
+python3 starter-kit/common_core/run_common_demo.py
+</code></pre>
+<h3 id="s-772b309d_6">經本機實測之預期輸出</h3>
+<p>以下輸出為實際於本機執行 <code>python3 starter-kit/common_core/run_common_demo.py</code> 之完整結果，並與全書自動化驗證基準紀錄（<code>lab_verified_outputs.txt</code>）完全對齊：</p>
+<pre><code class="language-text">=== [Lab 01] 台灣自主本體論核心引擎 端到端實測 ===
+[Step 1] 已註冊 ObjectType/ActionType 並寫入 2 筆 WaferLot 物件。
+[Step 2] Scenario 沙盒反事實推演完成（正式庫仍為 RUNNING）: {'active_lots': ['LOT-2026-A01'], 'active_avg_yield': 94.0}
+[Step 3a] 未覆核 AI 寫回測試 -&gt; DENY: 違反《人工智慧基本法》人類自主原則，受控寫回必須完成實質人工覆核
+[Step 3b] 目的限制阻斷測試 -&gt; DENY: 違反目的限制（Purpose 'marketing_analytics' 未獲本體論契約授權）
+[Step 3c] 授權人工覆核寫回 -&gt; EXECUTED: ACT-90001567 已寫回 WaferLot:LOT-2026-B02
+[Step 4] AI Evals 評測 -&gt; 合格摘要=True | 幻覺摘要=False (無憑據數字=['42', '9999'])
+[Step 5a] 稽核鏈完整性驗證 -&gt; VERIFIED: 共 9 筆稽核紀錄完整無竄改
+[Step 5b] 模擬事後竄改偵測 -&gt; TAMPER_DETECTED at seq=1: SHA-256 雜湊值不符（內容遭事後竄改）
+=== [Lab 01] 實測全部通過 (PASS) ===
+</code></pre>
+<p><em>(註：輸出中的請求識別碼如 <code>ACT-90001567</code> 係由 <code>uuid.uuid4().hex[:8].upper()</code> 動態生成，每次執行將會產生不同的 8 碼十六進位編號，例如本機覆測時為 <code>ACT-94BFFFCE</code>，此為正常預期行為。)</em></p>
+<h3 id="s-dcd37229_6">驗收檢核點（Checkpoint）</h3>
+<ul>
+<li>[ ] 終端機回傳結束碼（Exit Code）為 <code>0</code>，最末行顯示 <code>=== [Lab 01] 實測全部通過 (PASS) ===</code>。</li>
+<li>[ ] 稽核鏈於 Step 5a 顯示共 <code>9</code> 筆紀錄完整無竄改（依序包含：2 筆物件寫入、<code>PROPOSE_ACTION</code>、<code>TRANSITION_REVIEWED</code>、<code>TRANSITION_APPROVED</code>、2 筆 <code>EXECUTE_BLOCKED</code>、1 筆 <code>UPSERT_OBJECT</code> 與 1 筆 <code>EXECUTE_ACTION</code>）。</li>
+<li>[ ] Step 5b 準確偵測出 <code>seq=1</code> 竄改並阻斷通過。</li>
+</ul>
+<h3 id="s-8093f496_6">常見排錯（Troubleshooting）</h3>
+<p>以下彙整 Step 0 至 Step 6 跨步驟執行時最常遭遇的異常與排除方式：</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">階段</th>
+<th style="text-align: left;">常見錯誤現象</th>
+<th style="text-align: left;">根本原因</th>
+<th style="text-align: left;">解決方案</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><strong>Step 0</strong></td>
+<td style="text-align: left;"><code>ModuleNotFoundError: No module named 'ontology_engine'</code></td>
+<td style="text-align: left;">工作目錄不在專案根目錄或未將 <code>common_core</code> 加入 <code>sys.path</code></td>
+<td style="text-align: left;">確認從專案根目錄執行 <code>python3 starter-kit/common_core/run_common_demo.py</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Step 1</strong></td>
+<td style="text-align: left;"><code>sqlite3.OperationalError: database is locked</code></td>
+<td style="text-align: left;">多個程序同時對同一單機 SQLite 檔案進行寫入</td>
+<td style="text-align: left;">單機驗證改用 <code>:memory:</code> 或開啟 <code>WAL</code> 模式；正式高並行場域切換至 PostgreSQL</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Step 2</strong></td>
+<td style="text-align: left;"><code>ValueError: 物件 ... 缺少必要欄位</code></td>
+<td style="text-align: left;">輸入 JSON 物件缺漏契約定義的 <code>required_fields</code></td>
+<td style="text-align: left;">補齊 <code>lot_id</code>、<code>fab_line</code>、<code>yield_pct</code>、<code>status</code> 四項必要欄位</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Step 3</strong></td>
+<td style="text-align: left;"><code>ValueError: 非法狀態轉移</code></td>
+<td style="text-align: left;">試圖由 <code>PROPOSED</code> 直接跳至 <code>APPROVED</code> 或 <code>EXECUTED</code></td>
+<td style="text-align: left;">嚴格遵循 <code>PROPOSED -&gt; REVIEWED -&gt; APPROVED -&gt; EXECUTED</code> 簽核流程</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Step 4</strong></td>
+<td style="text-align: left;"><code>DENY: 安全機敏等級不足</code></td>
+<td style="text-align: left;">請求者 <code>clearance</code> 權重低於物件 <code>classification</code></td>
+<td style="text-align: left;">依 <code>CLEARANCE_RANK</code> 檢核，確保存取 <code>SENSITIVE</code> 物件之人員具對應權限</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Step 4</strong></td>
+<td style="text-align: left;"><code>opa eval</code> 語法版本報錯</td>
+<td style="text-align: left;">本地安裝之 <code>opa</code> 版本低於 <code>v1.0</code></td>
+<td style="text-align: left;">升級至 OPA <code>1.0.0+</code> 或暫以 <code>PolicyGate</code> 進行等價檢核</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Step 5</strong></td>
+<td style="text-align: left;">AI 摘要被評測為 <code>passed=False</code></td>
+<td style="text-align: left;">模型未依規範附上 <code>[SRC:id]</code> 標籤或自行推算未出現之數字</td>
+<td style="text-align: left;">調整 TAIDE 系統提示詞強制引用來源物件 ID，並禁止代理做未標註之數值推估</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="s-72a22162">本實作手冊科學驗證與安全合規依據</h2>
+<ol>
+<li><strong>原著案例與潔淨室工程依據</strong>
+   - 依 Michael Steinberger 著《<em>The Philosopher in the Valley</em>》（2025 年 11 月出版）及 J. Hayden Elsen 著《<em>Inside Palantir</em>》（2025 年 6 月出版）所載歷史教訓：Palantir 早期因 CIA 分析師工具互通衝突而與 i2（Analyst's Notebook）爆發長達數年之智財與營業秘密訴訟；另其早期即設立隱私與民權工程（PCL）團隊，以不可竄改稽核、目的限制與細粒度存取控制作為與 TIA 大規模監控計畫區隔之設計核心。本手冊全數程式碼皆採 <strong>Clean-Room 潔淨室設計</strong>，僅依據公開開放標準實作，完全排除任何商業專有碼或虛構文本情節。</li>
+<li><strong>2025–2026 台灣法規與主權 AI 實況依據</strong>
+   - <strong>《人工智慧基本法》</strong>（2025 年 12 月 23 日立法院三讀通過、2026 年 1 月 14 日公布、1 月 16 日施行，主管機關為國家科學及技術委員會）：本手冊 Step 3 與 Step 4 之受控寫回狀態機及 HITL 強制閘道，直接對應「人類自主」、「透明與可解釋」及「問責」核心原則。
+   - <strong>《資通安全管理法》修法</strong>（2025 年 9 月公布，主管機關為數位發展部資安署）與<strong>零信任架構（ZTA）</strong>：對接不可竄改稽核軌跡、細粒度授權驗證與軟體供應鏈安全檢視要求。
+   - <strong>《個人資料保護法》與個人資料保護委員會（PDPC）籌備規範</strong>（回應 111 年憲判字第 13 號判決）：Step 4 的 <code>purpose_permitted</code> 規則直接落實「特定目的外利用禁止」之技術防呆。
+   - <strong>TAIDE 繁體中文主權大模型</strong>：依國科會與國研院國網中心發布之在地化繁體中文模型架構，結合地端 Ollama 與 MCP 工具邊界，防範機敏資訊外流與語境失真。</li>
+<li><strong>資訊科學理論與開源標準依據</strong>
+   - <strong>語意模型與契約規範</strong>：採用 JSON Schema Draft 2020-12 定義 <code>ObjectType</code>、<code>LinkType</code>、<code>ActionType</code>，呼應 W3C OWL 2 與 Property Graph（屬性圖）物件－關聯－動作解耦模型。
+   - <strong>資料版本與事件溯源</strong>：採用 Event Sourcing 與 CQRS 命令／查詢分離模式，對齊 Apache Iceberg ACID Snapshot、Apache Polaris／Project Nessie 分支語意與 DuckDB／Apache Arrow 開放資料生態。
+   - <strong>策略與零信任標準</strong>：策略語言採用 CNCF 畢業專案 Open Policy Agent（OPA Rego v1.x）實作 ABAC，對齊 <strong>NIST SP 800-207</strong> 零信任架構「每次請求皆須動態驗證資源、身分與目的脈絡」之工程準則。</li>
+</ol></article>
+</main>
+<footer class="bf">《打造台灣版 Palantir》書稿 · 潔淨室公開資料整理 · 進度只存在這台裝置</footer>
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+<script type="module">
+import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs";
+mermaid.initialize({ startOnLoad: true, theme: "dark", securityLevel: "strict" });
+</script>
+<script src="book.js"></script>
+</body></html>
